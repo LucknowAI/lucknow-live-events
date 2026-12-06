@@ -1,0 +1,21 @@
+# Dev server stack. API + web only; Postgres is the server's existing instance
+# (separate database lucknow_events_dev). nginx proxies to the loopback ports.
+services:
+  api:
+    build: ../backend
+    env_file: /etc/lucknow-live-events/dev.env
+    environment:
+      DEBUG: "false"
+      FORWARDED_ALLOW_IPS: "*"  # api only listens on 127.0.0.1; nginx is the sole client
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8100:8000"]
+    restart: unless-stopped
+
+  web:
+    build: ../apps/web
+    # NEXT_PUBLIC_* is inlined at build time, so build at start with env present.
+    command: sh -c "pnpm build && pnpm start"
+    env_file: /etc/lucknow-live-events/dev.env
+    ports: ["127.0.0.1:3100:3000"]
+    depends_on: [api]
+    restart: unless-stopped
