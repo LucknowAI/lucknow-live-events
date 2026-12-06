@@ -5,10 +5,11 @@ import { adminService, type CommunitySubmission } from "@/lib/admin-api";
 import { Loader2, Globe, CheckCircle, XCircle, RefreshCw, Users } from "lucide-react";
 import { EventSubmissionReview } from "./EventSubmissionReview";
 
-export function ModerationTab() {
+export function ModerationTab({ onSubmissionsChanged }: { onSubmissionsChanged: () => void }) {
   const [items, setItems] = useState<CommunitySubmission[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -25,21 +26,41 @@ export function ModerationTab() {
 
   async function handleApprove(id: string) {
     setActionId(id);
-    await adminService.approveModeration(id).catch(() => null);
-    setItems((list) => list.filter((i) => i.id !== id));
-    setActionId(null);
+    setActionError(null);
+    try {
+      await adminService.approveModeration(id);
+      setItems((list) => list.filter((i) => i.id !== id));
+      onSubmissionsChanged();
+    } catch {
+      setActionError("Could not update this community submission. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   async function handleReject(id: string) {
     setActionId(id);
-    await adminService.rejectModeration(id).catch(() => null);
-    setItems((list) => list.filter((i) => i.id !== id));
-    setActionId(null);
+    setActionError(null);
+    try {
+      await adminService.rejectModeration(id);
+      setItems((list) => list.filter((i) => i.id !== id));
+      onSubmissionsChanged();
+    } catch {
+      setActionError("Could not update this community submission. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   return (
     <div>
-      <EventSubmissionReview />
+      <EventSubmissionReview onResolved={onSubmissionsChanged} />
+
+      {actionError && (
+        <div className="mb-6 max-w-2xl rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+          {actionError}
+        </div>
+      )}
 
       <div className="flex items-center justify-between mb-6">
         <div>

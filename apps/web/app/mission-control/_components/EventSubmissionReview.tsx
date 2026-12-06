@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { adminService, type EventSubmission } from "@/lib/admin-api";
 import { CheckCircle, ExternalLink, Inbox, Loader2, RefreshCw, XCircle } from "lucide-react";
 
-export function EventSubmissionReview() {
+export function EventSubmissionReview({ onResolved }: { onResolved: () => void }) {
   const [items, setItems] = useState<EventSubmission[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -24,12 +25,19 @@ export function EventSubmissionReview() {
 
   async function resolve(id: string, action: "review" | "reject") {
     setActionId(id);
+    setActionError(null);
     const request = action === "review"
       ? adminService.reviewEventSubmission(id)
       : adminService.rejectEventSubmission(id);
-    await request.catch(() => null);
-    setItems((list) => list.filter((item) => item.id !== id));
-    setActionId(null);
+    try {
+      await request;
+      setItems((list) => list.filter((item) => item.id !== id));
+      onResolved();
+    } catch {
+      setActionError("Could not update this event submission. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   return (
@@ -48,6 +56,12 @@ export function EventSubmissionReview() {
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Refresh
         </button>
       </div>
+
+      {actionError && (
+        <div className="mb-4 max-w-3xl rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+          {actionError}
+        </div>
+      )}
 
       {loading && items.length === 0 ? (
         <div className="flex items-center gap-2 text-muted-foreground py-8">
