@@ -1,7 +1,6 @@
 import { eventService, type Event } from "@/lib/api";
 import { CalendarDays, MapPin, Clock } from "lucide-react";
 import Link from "next/link";
-import { ComingSoonButton } from "@/components/ComingSoonButton";
 
 export const revalidate = 300;
 
@@ -78,9 +77,12 @@ export default async function CalendarPage() {
             <p className="text-sm font-semibold text-muted-foreground mt-1">Upcoming events mapped sequentially</p>
           </div>
         </div>
-        <ComingSoonButton className="flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-bold hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm">
+        <a
+          href={ICS_URL}
+          className="flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-bold hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm"
+        >
           <CalendarDays className="w-4 h-4" /> Subscribe (.ics)
-        </ComingSoonButton>
+        </a>
       </div>
 
       {grouped.length === 0 ? (

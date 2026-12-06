@@ -1,6 +1,8 @@
 import { Telescope, Globe, Calendar, Mail, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { ComingSoonButton } from "@/components/ComingSoonButton";
+
+const ICS_URL = "/api/v1/feeds/events.ics";
+const JSON_URL = "/api/v1/feeds/events.json";
 
 export default function AboutPage() {
   return (
@@ -72,12 +74,12 @@ export default function AboutPage() {
           All event data is freely available via open feeds. Subscribe to our calendar or consume the JSON API to power your own applications.
         </p>
         <div className="flex flex-wrap gap-4">
-          <ComingSoonButton className="flex items-center gap-2 border border-border bg-card rounded-full px-5 py-2.5 text-sm font-medium hover:border-primary/50 hover:text-primary transition-colors">
+          <a href={ICS_URL} className="flex items-center gap-2 border border-border bg-card rounded-full px-5 py-2.5 text-sm font-medium hover:border-primary/50 hover:text-primary transition-colors">
             <Calendar className="w-4 h-4" /> Subscribe to ICS Calendar
-          </ComingSoonButton>
-          <ComingSoonButton className="flex items-center gap-2 border border-border bg-card rounded-full px-5 py-2.5 text-sm font-medium hover:border-primary/50 hover:text-primary transition-colors">
+          </a>
+          <a href={JSON_URL} className="flex items-center gap-2 border border-border bg-card rounded-full px-5 py-2.5 text-sm font-medium hover:border-primary/50 hover:text-primary transition-colors">
             <Globe className="w-4 h-4" /> JSON Event Dataset
-          </ComingSoonButton>
+          </a>
         </div>
       </section>
 
