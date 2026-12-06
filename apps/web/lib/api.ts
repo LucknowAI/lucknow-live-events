@@ -148,4 +148,11 @@ export const eventService = {
       body: JSON.stringify({ event_url: payload.url }),
     });
   },
+
+  submitCommunity: async (payload: { name: string; url: string }): Promise<void> => {
+    await fetchApi<void>("/submissions/communities", {
+      method: "POST",
+      body: JSON.stringify({ community_name: payload.name, community_url: payload.url }),
+    });
+  },
 };

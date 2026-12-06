@@ -78,3 +78,17 @@ async def test_submission_rate_limit_ignores_forged_headers(client: AsyncClient,
     monkeypatch.setattr(settings, "FORWARDED_ALLOW_IPS", "127.0.0.1")
     assert [await _submit(client, f"1.1.1.{i}, 203.0.113.9") for i in range(5)] == [200] * 5
     assert await _submit(client, "1.1.1.99, 203.0.113.9") == 429
+
+
+async def test_community_submission_is_stored_and_listed_for_admin(client: AsyncClient, as_admin):
+    payload = {
+        "community_name": "Lucknow Builders",
+        "community_url": "https://example.org/lucknow-builders",
+    }
+    response = await client.post("/api/v1/submissions/communities", json=payload)
+    assert response.status_code == 201
+    assert response.json()["status"] == "pending"
+
+    listed = (await client.get("/api/v1/admin/moderation/communities")).json()
+    assert [item["community_name"] for item in listed] == ["Lucknow Builders"]
+    assert listed[0]["community_url"] == payload["community_url"]
