@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminService, type CommunitySubmission } from "@/lib/admin-api";
 import { Loader2, Globe, CheckCircle, XCircle, RefreshCw, Users } from "lucide-react";
+import { EventSubmissionReview } from "./EventSubmissionReview";
 
 export function ModerationTab() {
   const [items, setItems] = useState<CommunitySubmission[]>([]);
@@ -36,16 +37,10 @@ export function ModerationTab() {
     setActionId(null);
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center gap-2 text-muted-foreground py-12">
-        <Loader2 className="w-5 h-5 animate-spin" /> Loading community submissions…
-      </div>
-    );
-  }
-
   return (
     <div>
+      <EventSubmissionReview />
+
       <div className="flex items-center justify-between mb-6">
         <div>
           <h2 className="font-extrabold text-lg">Community Review</h2>
@@ -61,7 +56,11 @@ export function ModerationTab() {
         </button>
       </div>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <div className="flex items-center gap-2 text-muted-foreground py-12">
+          <Loader2 className="w-5 h-5 animate-spin" /> Loading community submissions…
+        </div>
+      ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Users className="w-12 h-12 text-muted-foreground/40 mb-3" />
           <p className="font-extrabold text-base">No pending submissions</p>
