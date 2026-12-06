@@ -88,6 +88,7 @@ export function EventsExplorer() {
     replaceQuery((sp) => {
       if (value) sp.set(key, value);
       else sp.delete(key);
+      if (key === "mode" && value === "online") sp.delete("locality");
     });
   };
 
@@ -98,9 +99,9 @@ export function EventsExplorer() {
     page < totalPages ? buildEventsHref(filterBase, { page: String(page + 1) }) : null;
 
   const currentTopic = searchParams.get("topic") ?? "";
-  const currentLocality = searchParams.get("locality") ?? "";
-  const currentCommunity = searchParams.get("community") ?? "";
   const currentMode = searchParams.get("mode") ?? "";
+  const currentLocality = currentMode === "online" ? "" : searchParams.get("locality") ?? "";
+  const currentCommunity = searchParams.get("community") ?? "";
 
   return (
     <div className="flex flex-col min-h-full bg-muted/10">
