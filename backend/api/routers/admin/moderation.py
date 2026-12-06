@@ -23,6 +23,30 @@ async def list_event_submissions(admin: Admin, db: AsyncSession = Depends(get_db
     return await admin_service.list_pending_event_submissions(db)
 
 
+@router.post("/submissions/{submission_id}/review", response_model=dict)
+async def review_event_submission(
+    submission_id: str,
+    admin: Admin,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await admin_service.resolve_event_submission(db, submission_id, "reviewed")
+    if result is None:
+        raise HTTPException(status_code=404, detail="Event submission not found")
+    return result
+
+
+@router.post("/submissions/{submission_id}/reject", response_model=dict)
+async def reject_event_submission(
+    submission_id: str,
+    admin: Admin,
+    db: AsyncSession = Depends(get_db),
+):
+    result = await admin_service.resolve_event_submission(db, submission_id, "rejected")
+    if result is None:
+        raise HTTPException(status_code=404, detail="Event submission not found")
+    return result
+
+
 # ─── Community Submissions ────────────────────────────────────────────────────
 
 class CommunitySubmissionOut(BaseModel):

@@ -193,13 +193,23 @@ async def get_stats(db: AsyncSession) -> dict:
         )
     ).scalar_one()
 
-    pending_moderation = (
+    legacy_pending = (
         await db.execute(
             select(func.count()).select_from(ModerationQueueItem).where(
                 ModerationQueueItem.status == "pending"
             )
         )
     ).scalar_one()
+
+    manual_pending = (
+        await db.execute(
+            select(func.count()).select_from(ManualSubmission).where(
+                ManualSubmission.status == "pending"
+            )
+        )
+    ).scalar_one()
+
+    pending_moderation = int(legacy_pending) + int(manual_pending)
 
     sources_active = (
         await db.execute(select(func.count()).select_from(Source).where(Source.enabled == True))  # noqa: E712
@@ -232,6 +242,21 @@ async def list_pending_event_submissions(db: AsyncSession) -> list[dict]:
         {"id": str(item.id), "event_url": item.event_url, "created_at": item.created_at}
         for item in res.scalars().all()
     ]
+
+
+async def resolve_event_submission(
+    db: AsyncSession, submission_id: str, decision: str
+) -> dict | None:
+    """Mark a public event-link submission as reviewed or rejected."""
+    if decision not in {"reviewed", "rejected"}:
+        raise ValueError("decision must be reviewed or rejected")
+    item = await db.get(ManualSubmission, submission_id)
+    if item is None or item.submission_type != "event":
+        return None
+    item.status = decision
+    await db.commit()
+    await db.refresh(item)
+    return {"id": str(item.id), "event_url": item.event_url, "status": item.status}
 
 
 # ─── Community Submissions (admin moderation) ─────────────────────────────────

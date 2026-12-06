@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { eventService } from "@/lib/api";
+import { ApiError, eventService } from "@/lib/api";
 import { Link2, Send, Sparkles } from "lucide-react";
 import Link from 'next/link';
 
@@ -17,7 +17,7 @@ export default function SubmitPage() {
       setStatus("success");
       setUrl("");
     } catch (err: any) {
-      if (err.response?.status === 429) {
+      if (err instanceof ApiError && err.status === 429) {
         setStatus("rate_limited");
       } else {
         setStatus("error");
@@ -44,7 +44,7 @@ export default function SubmitPage() {
               <Send className="w-8 h-8" />
             </div>
             <h3 className="text-2xl font-bold text-foreground">Submission Received!</h3>
-            <p className="text-muted-foreground">Thank you. The event has been added to our moderation queue and will be analyzed by our AI agents shortly.</p>
+            <p className="text-muted-foreground">Thank you. The event link has been added to the review queue for maintainers to check before it can appear on the site.</p>
             <button onClick={() => setStatus("idle")} className="mt-4 text-primary font-semibold hover:underline">
               Submit another event
             </button>
@@ -65,7 +65,7 @@ export default function SubmitPage() {
                   className="w-full rounded-xl border border-border bg-input py-3 pl-12 pr-4 text-base focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary transition-all"
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-1">We&apos;ll use AI to extract all details automatically.</p>
+              <p className="text-xs text-muted-foreground mt-1">Maintainers will review the link before it can appear in the directory.</p>
             </div>
 
             {status === "error" && (

@@ -69,6 +69,16 @@ export interface FacetsResponse {
   items: FacetItem[];
 }
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, statusText: string) {
+    super(`API Error: ${status} ${statusText}`);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const baseUrl = resolveBaseUrl();
   const url = `${baseUrl}${endpoint}`;
@@ -84,7 +94,7 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
   });
 
   if (!response.ok) {
-    throw new Error(`API GET Error: ${response.status} ${response.statusText}`);
+    throw new ApiError(response.status, response.statusText);
   }
 
   return response.json();
@@ -146,6 +156,13 @@ export const eventService = {
     await fetchApi<void>("/submissions", {
       method: "POST",
       body: JSON.stringify({ event_url: payload.url }),
+    });
+  },
+
+  submitCommunity: async (payload: { name: string; url: string }): Promise<void> => {
+    await fetchApi<void>("/submissions/communities", {
+      method: "POST",
+      body: JSON.stringify({ community_name: payload.name, community_url: payload.url }),
     });
   },
 };

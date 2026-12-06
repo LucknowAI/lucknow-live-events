@@ -66,7 +66,7 @@ export default function MissionControlPage() {
   const tabs: { id: Tab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: "events", label: "Events", icon: <LayoutDashboard className="w-4 h-4" />, badge: stats?.events_total },
     { id: "sources", label: "Sources", icon: <Database className="w-4 h-4" />, badge: stats?.sources_active },
-    { id: "moderation", label: "Community", icon: <Inbox className="w-4 h-4" /> },
+    { id: "moderation", label: "Review", icon: <Inbox className="w-4 h-4" />, badge: stats?.pending_moderation },
   ];
 
   return (
