@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { eventService } from "@/lib/api";
+import { ApiError, eventService } from "@/lib/api";
 import { Link2, Send, Sparkles } from "lucide-react";
 import Link from 'next/link';
 
@@ -17,7 +17,7 @@ export default function SubmitPage() {
       setStatus("success");
       setUrl("");
     } catch (err: any) {
-      if (err.response?.status === 429) {
+      if (err instanceof ApiError && err.status === 429) {
         setStatus("rate_limited");
       } else {
         setStatus("error");
