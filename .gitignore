@@ -126,6 +126,7 @@ next-env.d.ts
 !.env.example
 !.env.example.dev
 !.env.example.prod
+!.env.example.devserver
 
 # ==============================================================================
 # OS & IDE

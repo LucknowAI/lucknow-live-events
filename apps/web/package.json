@@ -34,5 +34,11 @@
     "prettier": "^3.2.5",
     "tailwindcss": "^4.2.2",
     "typescript": "^5.4.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "sharp",
+      "unrs-resolver"
+    ]
   }
 }
