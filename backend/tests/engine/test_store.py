@@ -96,3 +96,15 @@ async def test_failure_midway_saves_nothing(db_session, source, monkeypatch):
         )
 
     assert await count(db_session, Event) == 0
+
+
+async def test_saved_community_reaches_the_community_page_and_filter(db_session, source, client):
+    event = make_event(1, datetime.now(UTC) + timedelta(days=2)).model_copy(
+        update={"community_name": "GDG Lucknow"}
+    )
+    await store.save(db_session, source, await new_run(db_session, source), [event], ["evt-1"])
+
+    facets = (await client.get("/api/v1/communities")).json()["items"]
+    assert facets == [{"name": "GDG Lucknow", "count": 1}]
+    listed = (await client.get("/api/v1/events", params={"community": "GDG Lucknow"})).json()
+    assert listed["total"] == 1

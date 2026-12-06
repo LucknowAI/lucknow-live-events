@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     ADMIN_PASSWORD_HASH: str | None = None
 
     CORS_ORIGINS: str = "http://localhost:3000"
+    # Comma-separated proxy IPs/CIDRs (or "*") trusted for X-Forwarded-For (also read by uvicorn).
+    FORWARDED_ALLOW_IPS: str = ""
     DEBUG: bool = False
     LOG_LEVEL: str = "INFO"
 

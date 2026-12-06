@@ -34,7 +34,7 @@ export interface Event {
   status: EventStatus;
   start_at: string;
   end_at: string | null;
-  venue_name: string | null;
+  venue: string | null;
   locality: string | null;
   mode: "offline" | "online" | "hybrid" | string | null;
   event_type: string | null;

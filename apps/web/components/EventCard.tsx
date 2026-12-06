@@ -85,7 +85,7 @@ export function EventCard({ event, isPast = event.status === "past" }: { event: 
             <span className="truncate">
               {event.mode === "online"
                 ? "Online"
-                : [event.venue_name, event.locality].filter(Boolean).join(", ") || "Location TBA"}
+                : [event.venue, event.locality].filter(Boolean).join(", ") || "Location TBA"}
             </span>
           </div>
         </div>

@@ -3,8 +3,17 @@ import sys
 import pytest
 from httpx import AsyncClient
 
+from api.core.config import settings
 from api.core.deps import get_current_admin
+from api.core.limiter import limiter
 from api.main import app
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limiter():
+    limiter._storage.reset()
+    yield
+    limiter._storage.reset()
 
 
 @pytest.fixture
@@ -39,3 +48,33 @@ async def test_public_topics_still_served(client: AsyncClient):
 )
 async def test_ai_and_crawl_triggers_are_gone(client: AsyncClient, as_admin, path):
     assert (await client.post(path)).status_code in (404, 405)
+
+
+async def _submit(client: AsyncClient, forwarded_for: str | None = None) -> int:
+    headers = {"X-Forwarded-For": forwarded_for} if forwarded_for else {}
+    res = await client.post(
+        "/api/v1/submissions", json={"event_url": "https://example.org/meetup"}, headers=headers
+    )
+    return res.status_code
+
+
+async def test_submission_rate_limit_separates_forwarded_ips_from_trusted_proxy(
+    client: AsyncClient, monkeypatch
+):
+    monkeypatch.setattr(settings, "FORWARDED_ALLOW_IPS", "127.0.0.1")
+    assert [await _submit(client, "203.0.113.1") for _ in range(5)] == [200] * 5
+    assert await _submit(client, "203.0.113.1") == 429
+    assert await _submit(client, "203.0.113.2") == 200
+
+
+async def test_submission_rate_limit_ignores_forged_headers(client: AsyncClient, monkeypatch):
+    # Untrusted peer (127.0.0.1 not in 10.0.0.0/8): forged header is ignored.
+    monkeypatch.setattr(settings, "FORWARDED_ALLOW_IPS", "10.0.0.0/8")
+    assert [await _submit(client, f"198.51.100.{i}") for i in range(5)] == [200] * 5
+    assert await _submit(client, "198.51.100.99") == 429
+
+    # Trusted proxy with forged left hop: keys on the right-hand real IP.
+    limiter._storage.reset()
+    monkeypatch.setattr(settings, "FORWARDED_ALLOW_IPS", "127.0.0.1")
+    assert [await _submit(client, f"1.1.1.{i}, 203.0.113.9") for i in range(5)] == [200] * 5
+    assert await _submit(client, "1.1.1.99, 203.0.113.9") == 429

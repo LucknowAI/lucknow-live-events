@@ -134,7 +134,7 @@ export default async function CalendarPage() {
                       const location =
                         event.mode === "online"
                           ? "Online Stream"
-                          : event.venue_name || event.locality || "Location TBA";
+                          : event.venue || event.locality || "Location TBA";
 
                       return (
                         <div

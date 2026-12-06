@@ -68,6 +68,7 @@ class Bevy:
     def to_event(self, raw: dict, config: dict) -> NormalizedEvent | Rejection:
         if raw.get("is_test"):
             return Rejection("test_event")
+        chapter = (raw.get("chapter") or {}).get("title")
         return NormalizedEvent(
             external_id=str(raw["id"]),
             title=raw["title"],
@@ -81,7 +82,8 @@ class Bevy:
             address=_address(raw),
             lat=raw.get("venue_latitude"),
             lng=raw.get("venue_longitude"),
-            organizer_name=(raw.get("chapter") or {}).get("title"),
+            organizer_name=chapter,
+            community_name=chapter,
             canonical_url=raw["url"],
             registration_url=raw.get("custom_tickets_url") or None,
             poster_url=(raw.get("banner") or {}).get("url") or None,

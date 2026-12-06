@@ -1,8 +1,12 @@
 """Unstop's public opportunity API; config lists opportunity_types to search.
 
 Live listings omit start_date, so fetch_detail fills it from the public detail
-endpoint. Registration dates are never used as event dates.
+endpoint. Registration dates are never used as event dates. The search also
+returns ended opportunities back to 2022; the listing's end_date drops them
+before any detail request.
 """
+
+from datetime import UTC, datetime, timedelta
 
 from engine import http
 from engine.models import NormalizedEvent
@@ -26,6 +30,8 @@ class Unstop:
                 "Unstop opportunity_types must list hackathons, competitions or workshops"
             )
         items: dict[str, dict] = {}
+        # Same cut-off as rules.valid_dates, which would reject them after the fetch.
+        cutoff = datetime.now(UTC) - timedelta(days=1)
         for kind in dict.fromkeys(kinds):
             for number in range(1, _MAX_PAGES + 1):
                 params = {
@@ -39,7 +45,8 @@ class Unstop:
                 if page["current_page"] != number:
                     raise RuntimeError("Unstop pagination did not advance")
                 for item in page["data"]:
-                    items.setdefault(self.external_id(item), item)
+                    if not _ended_before(item, cutoff):
+                        items.setdefault(self.external_id(item), item)
                 if page["next_page_url"] is None:
                     break
             else:
@@ -71,10 +78,22 @@ class Unstop:
             place = (raw.get("locations") or [place])[0]
         if isinstance(place, str):
             place = {"address": place}
+        # Unstop gives no coordinates, so rules.in_lucknow falls back to "lucknow"
+        # in the address, which "IIM Lucknow Noida Campus, Noida" passes. A set
+        # city is the better signal.
+        city = place.get("city")
+        if (
+            raw["region"] != "online"
+            and isinstance(city, str)
+            and city.strip()
+            and "lucknow" not in city.casefold()
+        ):
+            return Rejection("outside_lucknow")
         parts = [place.get("address"), place.get("city") or place.get("name"), place.get("state")]
         address = ", ".join(dict.fromkeys(part for part in parts if part)) or None
         url = "https://unstop.com/" + raw["public_url"].lstrip("/")
         paid = raw.get("paid", raw.get("isPaid"))
+        organisation = (raw.get("organisation") or {}).get("name")
         return NormalizedEvent(
             external_id=self.external_id(raw),
             title=raw["title"],
@@ -86,10 +105,19 @@ class Unstop:
             address=address,
             lat=place.get("lat"),
             lng=place.get("lng"),
-            organizer_name=(raw.get("organisation") or {}).get("name"),
+            organizer_name=organisation,
+            community_name=organisation,
             canonical_url=url,
             registration_url=raw.get("regn_url") or url,
             poster_url=raw.get("logoUrl2") or None,
             is_free=not paid if isinstance(paid, (bool, int)) and paid in (0, 1) else None,
             source_platform="unstop",
         )
+
+
+def _ended_before(item: dict, cutoff: datetime) -> bool:
+    # A missing or unreadable end_date keeps the item; the rules decide later.
+    try:
+        return datetime.fromisoformat(item["end_date"]) < cutoff
+    except (KeyError, TypeError, ValueError):
+        return False

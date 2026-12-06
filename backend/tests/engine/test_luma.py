@@ -58,7 +58,8 @@ async def test_paginated_fixtures_keep_only_tech(monkeypatch):
     assert event.end_at == datetime(2026, 11, 28, 8, tzinfo=UTC)
     assert event.lat == 26.8466937 and event.lng == 80.94616599999999
     assert event.venue_name == "Lucknow" and event.address == "Lucknow, Uttar Pradesh, India"
-    assert event.organizer_name == "Harsh Gupta" and event.is_free is True
+    assert event.organizer_name == event.community_name == "Harsh Gupta"
+    assert event.is_free is True
     assert event.canonical_url == event.registration_url == "https://luma.com/ne5hyjwj"
     assert event.poster_url == records[1]["event"]["cover_url"]
     assert (

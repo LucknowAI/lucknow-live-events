@@ -1,6 +1,6 @@
 import json
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
@@ -34,6 +34,8 @@ def response(data):
 async def test_fixture_to_event_uses_event_dates(monkeypatch, mode, start):
     raw = fixture(mode)
     raw["regnRequirements"] = {"start_regn_dt": "2000-01-01T00:00:00+05:30"}
+    if mode == "offline":  # the captured event is in Unnao
+        raw["address_with_country_logo"]["city"] = "Lucknow"
     listing = {k: v for k, v in raw.items() if k != "start_date"}
 
     async def get(url):
@@ -49,16 +51,17 @@ async def test_fixture_to_event_uses_event_dates(monkeypatch, mode, start):
     assert event.end_at == datetime.fromisoformat(raw["end_date"]).astimezone(UTC)
     assert event.canonical_url == "https://unstop.com/" + raw["public_url"]
     assert event.registration_url == event.canonical_url
-    assert event.organizer_name == raw["organisation"]["name"]
+    assert event.organizer_name == event.community_name == raw["organisation"]["name"]
     assert event.is_free is True and event.source_platform == "unstop"
     assert "<" not in event.description and "&amp;" not in event.description
     assert event.address == (
-        "Chandigarh University Uttar Pradesh, Unnao, Uttar Pradesh" if mode == "offline" else None
+        "Chandigarh University Uttar Pradesh, Lucknow, Uttar Pradesh" if mode == "offline" else None
     )
 
 
 async def test_pagination_all_types_and_duplicate_ids(monkeypatch):
-    records, calls = [fixture("offline"), fixture("online")], []
+    # The captured events have ended; drop end_date so the listing keeps them.
+    records, calls = [{**fixture(m), "end_date": None} for m in ("offline", "online")], []
 
     async def get(url, *, params):
         assert url == f"{unstop.API}/opportunity/search-result"
@@ -82,6 +85,23 @@ async def test_pagination_all_types_and_duplicate_ids(monkeypatch):
     ]
     # Complete listings need no extra network request.
     assert await REGISTRY["unstop"].fetch_detail(records[0]) is records[0]
+
+
+async def test_ended_listing_items_are_dropped_before_any_detail_call(monkeypatch):
+    now = datetime.now(UTC)
+    rows = [
+        {"id": 1, "end_date": (now - timedelta(days=3)).isoformat()},  # ended
+        {"id": 2, "end_date": (now - timedelta(hours=2)).isoformat()},  # within a day
+        {"id": 3, "end_date": (now + timedelta(days=5)).isoformat()},
+        {"id": 4},  # no end_date: kept for the rules to judge
+    ]
+
+    async def get(url, *, params):
+        return response({"current_page": 1, "data": rows, "next_page_url": None})
+
+    monkeypatch.setattr(unstop.http, "get", get)
+    items = await REGISTRY["unstop"].list_events({"opportunity_types": ["hackathons"]})
+    assert [item["id"] for item in items] == [2, 3, 4]
 
 
 @pytest.mark.parametrize("page,reason", [(2, "did not advance"), (1, "more than")])
@@ -114,6 +134,14 @@ async def test_invalid_types_make_no_request(monkeypatch, kinds):
 )
 def test_missing_or_ambiguous_data_is_rejected(change, reason):
     assert REGISTRY["unstop"].to_event({**fixture("online"), **change}, {}) == Rejection(reason)
+
+
+@pytest.mark.parametrize("city,kept", [("Noida", False), ("Unnao", False), ("Lucknow", True)])
+def test_offline_city_outside_lucknow_is_rejected(city, kept):
+    raw = fixture("offline")
+    raw["address_with_country_logo"] = {"address": "IIM Lucknow Noida Campus", "city": city}
+    event = REGISTRY["unstop"].to_event(raw, {})
+    assert isinstance(event, NormalizedEvent) if kept else event == Rejection("outside_lucknow")
 
 
 @pytest.mark.parametrize("primary", [None, {"address": "", "city": "", "lat": None}])
@@ -170,7 +198,7 @@ async def test_seed_is_idempotent_and_preserves_custom_settings(
     rows = (await db_session.scalars(select(Source))).all()
     assert len(rows) == 1
     expected = dict(spec["config_json"] if old_config is None else old_config)
-    expected.setdefault("opportunity_types", TYPES)
+    expected.setdefault("opportunity_types", spec["config_json"]["opportunity_types"])
     assert rows[0].config_json == expected
     assert rows[0].enabled is (old_config is None)
     assert rows[0].status == ("active" if old_config is None else "blacklisted")

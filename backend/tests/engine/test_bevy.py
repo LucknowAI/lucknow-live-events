@@ -41,7 +41,7 @@ async def test_live_listing_to_in_person_event(monkeypatch):
     assert event.mode == "offline"
     assert event.venue_name is None  # "TBA"
     assert event.address == "Lucknow, 226001"
-    assert event.organizer_name == "GDG Lucknow"
+    assert event.organizer_name == event.community_name == "GDG Lucknow"
     assert event.registration_url == fixture("event_133425.json")["custom_tickets_url"]
     assert event.is_free is None  # External ticketing, no Bevy tickets.
     assert "<" not in event.description and "&nbsp;" not in event.description

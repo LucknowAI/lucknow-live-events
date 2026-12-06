@@ -44,6 +44,8 @@ class NormalizedEvent(BaseModel):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
     organizer_name: str | None = None
+    # The site groups and filters by community (/communities, ?community=).
+    community_name: str | None = None
     canonical_url: WebUrl
     registration_url: WebUrl | None = None
     poster_url: WebUrl | None = None

@@ -54,7 +54,7 @@ class Luma:
         hosts = raw.get("hosts") or []
         categories = {category["name"] for category in raw.get("categories") or []}
         host_ids = {host["api_id"] for host in hosts}
-        organizer_names = [host["name"] for host in hosts if host.get("name")]
+        hosts_text = ", ".join([host["name"] for host in hosts if host.get("name")][:3]) or None
         if not (
             categories.intersection(config.get("categories", []))
             or host_ids.intersection(config.get("allowed_hosts", []))
@@ -77,7 +77,8 @@ class Luma:
             address=place.get("full_address") or place.get("city_state") or place.get("city"),
             lat=coordinate.get("latitude"),
             lng=coordinate.get("longitude"),
-            organizer_name=", ".join(organizer_names[:3]) or None,
+            organizer_name=hosts_text,
+            community_name=hosts_text,
             canonical_url=url,
             registration_url=url,
             poster_url=event.get("cover_url") or None,

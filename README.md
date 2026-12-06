@@ -45,7 +45,7 @@ PostgreSQL: enabled sources with supported platform keys
 
 Every engine run fetches each enabled source whose `platform` has a registered adapter. The adapter reads public platform data and produces a common `NormalizedEvent`. Ordered rules validate dates, Lucknow relevance and online-event eligibility. A stable content hash distinguishes new, changed and unchanged events; only changed data is written. Errors on one source do not prevent other sources from running. The runner exits with a nonzero status if any source fails.
 
-Production schedules the engine once daily using [`deploy/crontab`](deploy/crontab) and [`deploy/run-engine.sh`](deploy/run-engine.sh). Optionally, `HEALTHCHECK_URL` reports success or failure to healthchecks.io.
+Production schedules the engine once daily using [`deploy/crontab`](deploy/crontab) and [`deploy/run-engine.sh`](deploy/run-engine.sh). `run-engine.sh` requires `HEALTHCHECK_URL`, which reports success or failure to healthchecks.io; without it, every run except `--dry-run` stops with an error.
 
 ### Tech stack
 
@@ -192,7 +192,7 @@ Run Compose commands from the repository root. `--env-file` supplies Compose int
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Container database settings; the password has no default |
 | `DATABASE_URL` | Async PostgreSQL URL with matching credentials (`postgresql+asyncpg://…`) |
 | `ALEMBIC_DATABASE_URL` | Sync URL for offline migrations (`postgresql+psycopg2://…`); online migrations use `DATABASE_URL` |
-| `HEALTHCHECK_URL` | healthchecks.io ping URL used by the daily engine run; blank disables the ping |
+| `HEALTHCHECK_URL` | healthchecks.io ping URL used by the daily engine run; required by `deploy/run-engine.sh` except with `--dry-run`, blank disables the ping for a direct `python -m engine.run` |
 | `JWT_SECRET` | Private backend signing key; use a long random value supplied securely, never `NEXT_PUBLIC_*` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD_HASH` | Backend login identity and bcrypt password hash |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | Optional future text-completion helper; leave blank for normal operation. The base URL includes the provider's API prefix (such as `/v1`). |
@@ -316,9 +316,8 @@ Use a dedicated `lucknow` user and keep the checkout at
    '
    ```
 
-   The runner only reads rows whose platform has an adapter (`bevy`, `luma`,
-   `unstop`); the rest of the seed rows stay dormant until their adapter
-   lands. Keep the ones you want enabled.
+   The seed holds only platforms with an adapter (`bevy`, `luma`, `unstop`).
+   Disable any row you do not want to run.
 
 5. Create the log directory, then test the engine without saving events:
 
@@ -392,7 +391,7 @@ Use a dedicated `lucknow` user and keep the checkout at
 | `luma` | [`backend/engine/sources/luma.py`](backend/engine/sources/luma.py) | Luma public discovery by `latitude` / `longitude`, with accepted `categories` or `allowed_hosts` in `config_json`. |
 | `unstop` | [`backend/engine/sources/unstop.py`](backend/engine/sources/unstop.py) | Unstop public opportunities for Lucknow. Set `config_json.opportunity_types` to a list drawn from `hackathons`, `competitions` and `workshops`. |
 
-Other platforms may appear in `scripts/seed_sources.py`, but they do **not** run until their adapter is implemented and registered. The platform key is significant: for example, a `gdg` source is not automatically treated as `bevy`. A daily cron run is independent of any historical `crawl_interval_hours` metadata on a source row.
+`scripts/seed_sources.py` seeds only these three platforms. A row for any other platform does **not** run until its adapter is implemented and registered. The platform key is significant: for example, a `gdg` source is not automatically treated as `bevy`. A daily cron run is independent of any historical `crawl_interval_hours` metadata on a source row.
 
 ### Add a source (DB row)
 

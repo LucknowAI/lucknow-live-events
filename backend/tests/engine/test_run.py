@@ -15,6 +15,7 @@ class Fake:
         self.pages = list(pages)
         self.platform = platform
         self.fail = fail
+        self.detail_fails: set[str] = set()
         self.start = datetime.now(UTC) + timedelta(days=10)
 
     async def list_events(self, config):
@@ -26,6 +27,8 @@ class Fake:
         return item["id"]
 
     async def fetch_detail(self, item):
+        if item["id"] in self.detail_fails:
+            raise RuntimeError("detail blocked")
         return item
 
     def to_event(self, raw, config):
@@ -115,6 +118,37 @@ async def test_empty_listing_after_a_success_is_failed_and_not_saved(db_session,
         )
         == 1
     )
+
+
+async def test_every_detail_failing_is_a_failed_run_that_keeps_last_seen(db_session, monkeypatch):
+    source = await add_source(db_session, "Blocked", "blocked")
+    fake = Fake([[{"id": "1"}, {"id": "2"}], [{"id": "1"}, {"id": "2"}]], "blocked")
+    monkeypatch.setattr(runner, "REGISTRY", {"blocked": fake})
+    assert await runner.run(platform="blocked", session=db_session) == 0
+    seen = await db_session.scalar(select(Event.last_seen_at).where(Event.external_id == "1"))
+
+    fake.detail_fails = {"1", "2"}
+    assert await runner.run(platform="blocked", session=db_session) == 1
+
+    failed = await db_session.scalar(
+        select(IngestRun).where(IngestRun.source_id == source.id, IngestRun.status == "failed")
+    )
+    assert failed.error == "all detail fetches failed"
+    assert failed.reject_reasons == {"detail_failed": 2}
+    db_session.expire_all()
+    after = await db_session.scalar(select(Event.last_seen_at).where(Event.external_id == "1"))
+    assert after == seen
+
+
+async def test_one_detail_failing_is_still_a_success(db_session, monkeypatch):
+    source = await add_source(db_session, "Partly", "partly")
+    fake = Fake([[{"id": "1"}, {"id": "2"}]], "partly")
+    fake.detail_fails = {"2"}
+    monkeypatch.setattr(runner, "REGISTRY", {"partly": fake})
+
+    assert await runner.run(platform="partly", session=db_session) == 0
+    run = await db_session.scalar(select(IngestRun).where(IngestRun.source_id == source.id))
+    assert (run.status, run.new, run.reject_reasons) == ("success", 1, {"detail_failed": 1})
 
 
 async def test_first_empty_listing_is_a_success(db_session, monkeypatch):
@@ -211,4 +245,17 @@ async def test_run_without_a_matching_source_pings_failure(db_session, monkeypat
     monkeypatch.setattr(runner, "_ping", fake_ping)
 
     assert await runner.run(platform="nope", session=db_session, ping=True) == 1
+    assert pings == [True]
+
+
+async def test_full_run_without_enabled_sources_pings_failure(db_session, monkeypatch):
+    # An unseeded database must not look like a healthy daily run.
+    pings = []
+
+    async def fake_ping(failed):
+        pings.append(failed)
+
+    monkeypatch.setattr(runner, "_ping", fake_ping)
+
+    assert await runner.run(session=db_session, ping=True) == 1
     assert pings == [True]
