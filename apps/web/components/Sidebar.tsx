@@ -21,6 +21,7 @@ export function Sidebar({ className }: { className?: string }) {
           <div className="space-y-1">
             <SidebarLink href="/events" icon={<Search className="w-4 h-4" />}>All Events</SidebarLink>
             <SidebarLink href="/calendar" icon={<Calendar className="w-4 h-4" />}>Calendar</SidebarLink>
+            <SidebarLink href="/topics" icon={<Hash className="w-4 h-4" />}>Topics</SidebarLink>
             <SidebarLink href="/communities" icon={<Users className="w-4 h-4" />}>Communities</SidebarLink>
           </div>
         </div>
