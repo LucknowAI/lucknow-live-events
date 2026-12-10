@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/react";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { Sidebar } from "@/components/Sidebar";
@@ -24,7 +23,6 @@ export default function RootLayout({
         className={`${inter.variable} font-sans bg-background text-foreground antialiased`}
       >
         <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
-        <Analytics />
       </body>
     </html>
   );
