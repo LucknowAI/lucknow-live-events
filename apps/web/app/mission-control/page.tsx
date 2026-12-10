@@ -50,6 +50,10 @@ export default function MissionControlPage() {
     return () => { active = false; };
   }, [router]);
 
+  function refreshStats() {
+    return adminService.stats().then(setStats);
+  }
+
   function logout() {
     localStorage.removeItem("admin_token");
     router.replace("/mission-control/login");
@@ -66,7 +70,7 @@ export default function MissionControlPage() {
   const tabs: { id: Tab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: "events", label: "Events", icon: <LayoutDashboard className="w-4 h-4" />, badge: stats?.events_total },
     { id: "sources", label: "Sources", icon: <Database className="w-4 h-4" />, badge: stats?.sources_active },
-    { id: "moderation", label: "Community", icon: <Inbox className="w-4 h-4" /> },
+    { id: "moderation", label: "Review", icon: <Inbox className="w-4 h-4" />, badge: stats?.pending_moderation },
   ];
 
   return (
@@ -91,7 +95,7 @@ export default function MissionControlPage() {
 
       <div className="max-w-screen-xl mx-auto w-full px-6 py-8 flex-1">
         {/* Stats row */}
-        <StatsPanel stats={stats} onRefresh={() => adminService.stats().then(setStats)} />
+        <StatsPanel stats={stats} onRefresh={refreshStats} />
 
         {/* Tab bar */}
         <div className="flex gap-1 mt-8 mb-6 border-b border-border overflow-x-auto">
@@ -121,7 +125,7 @@ export default function MissionControlPage() {
         {/* Tab content */}
         {activeTab === "events" && <EventsTab />}
         {activeTab === "sources" && <SourcesTab />}
-        {activeTab === "moderation" && <ModerationTab />}
+        {activeTab === "moderation" && <ModerationTab onSubmissionsChanged={() => void refreshStats()} />}
       </div>
     </div>
   );

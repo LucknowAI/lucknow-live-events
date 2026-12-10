@@ -102,6 +102,12 @@ export interface StatsOut {
   sources_blacklisted: number;
 }
 
+export interface EventSubmission {
+  id: string;
+  event_url: string;
+  created_at: string;
+}
+
 export interface CommunitySubmission {
   id: string;
   community_name: string | null;
@@ -171,6 +177,20 @@ export const adminService = {
   },
   deleteEvent: async (id: string): Promise<void> => {
     await adminApi.delete(`/admin/events/${id}`);
+  },
+
+  // Moderation — event submissions
+  listEventSubmissions: async (): Promise<EventSubmission[]> => {
+    const { data } = await adminApi.get<EventSubmission[]>("/admin/moderation/submissions");
+    return data;
+  },
+  reviewEventSubmission: async (id: string): Promise<Record<string, unknown>> => {
+    const { data } = await adminApi.post<Record<string, unknown>>(`/admin/moderation/submissions/${id}/review`);
+    return data;
+  },
+  rejectEventSubmission: async (id: string): Promise<Record<string, unknown>> => {
+    const { data } = await adminApi.post<Record<string, unknown>>(`/admin/moderation/submissions/${id}/reject`);
+    return data;
   },
 
   // Moderation — community submissions
