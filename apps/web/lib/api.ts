@@ -140,6 +140,12 @@ export const eventService = {
     return fetchApi<Event[]>("/events/featured");
   },
 
+  // Upcoming + ongoing (no status). Unlike getEvents, keeps the 60s cache so
+  // the server-rendered homepage stays cacheable.
+  getCurrent: async (limit: number): Promise<EventsResponse> => {
+    return fetchApi<EventsResponse>(`/events?limit=${limit}`);
+  },
+
   getThisWeek: async (): Promise<Event[]> => {
     return fetchApi<Event[]>("/events/this-week");
   },

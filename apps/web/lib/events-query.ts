@@ -1,14 +1,15 @@
 import type { EventStatus } from "@/lib/api";
 
-export function eventStatusFromSearchParams(searchParams: Pick<URLSearchParams, "get">): EventStatus {
+/** null = no status filter: the API returns upcoming and ongoing events. */
+export function eventStatusFromSearchParams(searchParams: Pick<URLSearchParams, "get">): EventStatus | null {
   const status = searchParams.get("status");
-  return status === "ongoing" || status === "past" ? status : "upcoming";
+  return status === "upcoming" || status === "ongoing" || status === "past" ? status : null;
 }
 
 /** Maps URL search params to backend GET /events query object. */
 export function searchParamsToEventQuery(searchParams: URLSearchParams): Record<string, unknown> {
   const status = eventStatusFromSearchParams(searchParams);
-  const o: Record<string, unknown> = { status };
+  const o: Record<string, unknown> = status ? { status } : {};
   if (status === "past") o.past_days = 30;
   const q = searchParams.get("q");
   if (q) o.q = q;

@@ -6,9 +6,16 @@ import { EventCard } from "@/components/EventCard";
 export const revalidate = 60; // SSR with 60s cache
 
 export default async function HomePage() {
+  let currentEvents: Event[] = [];
   let featuredEvents: Event[] = [];
   let thisWeekEvents: Event[] = [];
   let studentEvents: Event[] = [];
+
+  try {
+    currentEvents = (await eventService.getCurrent(6)).items;
+  } catch (e) {
+    console.error("Failed to fetch current events:", e);
+  }
 
   try {
     featuredEvents = await eventService.getFeatured();
@@ -60,82 +67,60 @@ export default async function HomePage() {
 
       <div className="w-full h-px bg-border max-w-4xl mx-auto" />
 
-      {/* Featured Shelf */}
+      {/* Upcoming & happening now */}
       <section className="space-y-6 w-full max-w-6xl mx-auto">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold tracking-tight">Featured Events</h2>
+          <h2 className="text-2xl font-bold tracking-tight">Upcoming &amp; happening now</h2>
           <Link href="/events" className="text-sm text-primary flex items-center gap-1 hover:underline">
             View all <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
-        
-        {featuredEvents.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {featuredEvents.map(event => <EventCard key={event.id} event={event} />)}
-          </div>
+
+        {currentEvents.length > 0 ? (
+          <EventGrid events={currentEvents} />
         ) : (
           <div className="rounded-xl border border-dashed border-border p-12 text-center flex flex-col items-center">
-            <p className="text-muted-foreground mb-4">No featured events currently available.</p>
-            <div className="flex flex-wrap gap-4 justify-center">
-              <Link href="/submit" className="text-primary hover:underline text-sm font-medium">
-                Submit an event
-              </Link>
-              <Link href="/events" className="text-muted-foreground hover:text-primary text-sm font-medium">
-                Browse all events →
-              </Link>
-            </div>
-          </div>
-        )}
-      </section>
-      
-      {/* This Week Shelf */}
-      <section className="space-y-6 w-full max-w-6xl mx-auto pb-12">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold tracking-tight">This Week</h2>
-        </div>
-        
-        {thisWeekEvents.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {thisWeekEvents.map(event => <EventCard key={event.id} event={event} />)}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-border p-12 text-center flex flex-col items-center gap-4">
-            <p className="text-muted-foreground">Nothing scheduled this week yet.</p>
-            <div className="flex flex-wrap gap-4 justify-center">
-              <Link href="/calendar" className="text-primary text-sm font-semibold hover:underline">
-                Open calendar
-              </Link>
-              <Link href="/events" className="text-muted-foreground text-sm hover:text-primary">
-                All events
-              </Link>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* Student-friendly shelf */}
-      <section className="space-y-6 w-full max-w-6xl mx-auto pb-12">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold tracking-tight">Student-friendly & free</h2>
-          <Link href="/events?is_student_friendly=true&is_free=true" className="text-sm text-primary hover:underline">
-            View filtered list →
-          </Link>
-        </div>
-        {studentEvents.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {studentEvents.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-border p-12 text-center">
-            <p className="text-muted-foreground mb-4">No student-friendly free events in the next 30 days.</p>
-            <Link href="/submit" className="text-primary font-semibold hover:underline text-sm">
-              Suggest a college meetup
+            <p className="text-muted-foreground mb-4">No upcoming events yet.</p>
+            <Link href="/submit" className="text-primary hover:underline text-sm font-medium">
+              Submit an event
             </Link>
           </div>
         )}
       </section>
+
+      <Shelf title="Featured Events" events={featuredEvents} />
+      <Shelf title="This Week" events={thisWeekEvents} />
+      <Shelf
+        title="Student-friendly & free"
+        events={studentEvents}
+        href="/events?is_student_friendly=true&is_free=true"
+      />
     </div>
+  );
+}
+
+function EventGrid({ events }: { events: Event[] }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {events.map((event) => <EventCard key={event.id} event={event} />)}
+    </div>
+  );
+}
+
+// Secondary shelves only render when they have events.
+function Shelf({ title, events, href }: { title: string; events: Event[]; href?: string }) {
+  if (events.length === 0) return null;
+  return (
+    <section className="space-y-6 w-full max-w-6xl mx-auto">
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
+        {href && (
+          <Link href={href} className="text-sm text-primary hover:underline">
+            View filtered list →
+          </Link>
+        )}
+      </div>
+      <EventGrid events={events} />
+    </section>
   );
 }
