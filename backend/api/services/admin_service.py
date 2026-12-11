@@ -10,7 +10,10 @@ from api.models.event import Event
 from api.models.moderation import ModerationQueueItem
 from api.models.submission import ManualSubmission
 from api.models.source import Source
+from engine.sources import REGISTRY
 
+# "queued" rows were written by the old discovery pipeline; they still await review.
+OPEN_SUBMISSION = ("pending", "queued")
 
 
 # ─── Sources ─────────────────────────────────────────────────────────────────
@@ -22,6 +25,22 @@ async def list_sources(db: AsyncSession) -> list[Source]:
 
 async def get_source(db: AsyncSession, source_id: str) -> Source | None:
     return await db.get(Source, source_id)
+
+
+# config_json keys each engine adapter reads with config[...]; without them its run fails.
+REQUIRED_CONFIG = {
+    "bevy": ("chapter_id",),
+    "luma": ("latitude", "longitude"),
+    "unstop": ("opportunity_types",),
+}
+
+
+def source_config_problem(platform: str | None, config: dict) -> str | None:
+    """Why the engine could not run this source, or None if it can."""
+    if platform not in REGISTRY:
+        return f"platform must be one of: {', '.join(sorted(REGISTRY))}"
+    missing = [key for key in REQUIRED_CONFIG.get(platform, ()) if key not in config]
+    return f"config_json for {platform} needs: {', '.join(missing)}" if missing else None
 
 
 async def create_source(db: AsyncSession, data: dict) -> Source:
@@ -36,6 +55,9 @@ async def patch_source(db: AsyncSession, source_id: str, data: dict) -> Source |
     src = await db.get(Source, source_id)
     if src is None:
         return None
+    problem = "config_json" in data and source_config_problem(src.platform, data["config_json"])
+    if problem:
+        raise ValueError(problem)
     for k, v in data.items():
         if v is not None:
             setattr(src, k, v)
@@ -204,7 +226,7 @@ async def get_stats(db: AsyncSession) -> dict:
     manual_pending = (
         await db.execute(
             select(func.count()).select_from(ManualSubmission).where(
-                ManualSubmission.status == "pending"
+                ManualSubmission.status.in_(OPEN_SUBMISSION)
             )
         )
     ).scalar_one()
@@ -234,7 +256,7 @@ async def list_pending_event_submissions(db: AsyncSession) -> list[dict]:
         select(ManualSubmission)
         .where(
             (ManualSubmission.submission_type == "event")
-            & (ManualSubmission.status == "pending")
+            & ManualSubmission.status.in_(OPEN_SUBMISSION)
         )
         .order_by(ManualSubmission.created_at.asc())
     )
