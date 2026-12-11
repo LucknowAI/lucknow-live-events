@@ -4,6 +4,7 @@ from httpx import AsyncClient
 from api.core.deps import get_current_admin
 from api.core.limiter import limiter
 from api.main import app
+from api.models.submission import ManualSubmission
 
 
 @pytest.fixture(autouse=True)
@@ -38,3 +39,43 @@ async def test_event_submission_can_be_rejected(client: AsyncClient, as_admin):
     assert rejected.status_code == 200
     assert rejected.json()["status"] == "rejected"
     assert (await client.get("/api/v1/admin/moderation/submissions")).json() == []
+
+
+async def test_queued_submission_from_old_pipeline_is_listed(
+    client: AsyncClient, db_session, as_admin
+):
+    db_session.add(ManualSubmission(event_url="https://example.org/old-queue", status="queued"))
+    await db_session.commit()
+
+    listed = (await client.get("/api/v1/admin/moderation/submissions")).json()
+    assert [item["event_url"] for item in listed] == ["https://example.org/old-queue"]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"name": "GDG", "base_url": "https://gdg.community.dev/x", "platform": "bevy"},
+        {"name": "C", "base_url": "https://commudle.com/x", "platform": "commudle"},
+    ],
+    ids=["bevy-without-chapter-id", "unknown-platform"],
+)
+async def test_source_the_engine_cannot_run_is_rejected(client: AsyncClient, as_admin, body):
+    response = await client.post("/api/v1/admin/sources", json=body)
+    assert response.status_code == 422
+    assert isinstance(response.json()["detail"], str)  # Mission Control renders detail as text
+
+
+async def test_patch_cannot_drop_required_source_config(client: AsyncClient, as_admin):
+    body = {
+        "name": "GDG",
+        "base_url": "https://gdg.community.dev/x",
+        "platform": "bevy",
+        "config_json": {"chapter_id": 1},
+    }
+    created = await client.post("/api/v1/admin/sources", json=body)
+    assert created.status_code == 201
+
+    patched = await client.patch(
+        f"/api/v1/admin/sources/{created.json()['id']}", json={"config_json": {}}
+    )
+    assert patched.status_code == 422
