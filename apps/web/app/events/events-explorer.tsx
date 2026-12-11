@@ -12,6 +12,7 @@ import useSWR from "swr";
 
 const emptyResponse: EventsResponse = { items: [], total: 0, page: 1, limit: 20 };
 const views = [
+  { status: null, label: "All", empty: "No upcoming or ongoing events" },
   { status: "upcoming", label: "Upcoming", empty: "No upcoming events" },
   { status: "ongoing", label: "Happening now", empty: "No events happening now" },
   { status: "past", label: "Past", empty: "No events in the past 30 days" },
@@ -209,7 +210,7 @@ export function EventsExplorer() {
 
           <nav aria-label="Event views" className="mt-4 flex gap-2">
             {views.map((item) => (
-              <Link key={item.status}
+              <Link key={item.status ?? "all"}
                 href={buildEventsHref(filterBase, { status: item.status, page: null })}
                 scroll={false} aria-current={status === item.status ? "page" : undefined}
                 className={`rounded-full px-4 py-2 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${status === item.status ? "bg-primary text-primary-foreground" : "border border-border hover:bg-muted"}`}
