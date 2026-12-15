@@ -71,32 +71,30 @@ export default async function CommunitiesPage() {
         </div>
       </div>
 
-      <div className="w-full h-px bg-border my-12" />
+      {moreCommunities.length > 0 && (
+        <>
+          <div className="w-full h-px bg-border my-12" />
 
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold mb-6">More Communities</h2>
-        {moreCommunities.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-12 text-center bg-card">
-            <p className="text-muted-foreground">No other communities indexed yet.</p>
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold mb-6">More Communities</h2>
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {moreCommunities.map((c) => (
+                <li key={c.name}>
+                  <Link
+                    href={`/events?community=${encodeURIComponent(c.name)}`}
+                    className="flex justify-between items-center rounded-xl border border-border bg-card px-5 py-4 hover:border-primary transition-all shadow-sm"
+                  >
+                    <span className="font-bold text-sm truncate pr-4">{c.name}</span>
+                    <span className="text-xs font-extrabold bg-muted text-muted-foreground px-2.5 py-1 rounded-full whitespace-nowrap">
+                      {c.count} events
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {moreCommunities.map((c) => (
-              <li key={c.name}>
-                <Link
-                  href={`/events?community=${encodeURIComponent(c.name)}`}
-                  className="flex justify-between items-center rounded-xl border border-border bg-card px-5 py-4 hover:border-primary transition-all shadow-sm"
-                >
-                  <span className="font-bold text-sm truncate pr-4">{c.name}</span>
-                  <span className="text-xs font-extrabold bg-muted text-muted-foreground px-2.5 py-1 rounded-full whitespace-nowrap">
-                    {c.count} events
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+        </>
+      )}
 
       <CommunitySubmitForm />
     </div>

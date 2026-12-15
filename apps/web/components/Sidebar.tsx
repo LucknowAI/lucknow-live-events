@@ -1,7 +1,14 @@
+"use client";
+
 import Link from 'next/link';
+import useSWR from 'swr';
+import { facetService } from '@/lib/api';
 import { Sparkles, Calendar, Search, PlusCircle, Users, Mail, Globe, Send, Hash, Shield, BookOpen, Heart } from 'lucide-react';
 
 export function Sidebar({ className }: { className?: string }) {
+  // Same key as the /events filters, so the request is shared.
+  const { data: topics = [] } = useSWR('facets-topics', () => facetService.getTopics(), { revalidateOnFocus: false });
+
   return (
     <div className={`flex h-full flex-col py-6 ${className || ''}`}>
       <div className="px-6 pb-8 border-b border-border">
@@ -21,7 +28,7 @@ export function Sidebar({ className }: { className?: string }) {
           <div className="space-y-1">
             <SidebarLink href="/events" icon={<Search className="w-4 h-4" />}>All Events</SidebarLink>
             <SidebarLink href="/calendar" icon={<Calendar className="w-4 h-4" />}>Calendar</SidebarLink>
-            <SidebarLink href="/topics" icon={<Hash className="w-4 h-4" />}>Topics</SidebarLink>
+            {topics.length > 0 && <SidebarLink href="/topics" icon={<Hash className="w-4 h-4" />}>Topics</SidebarLink>}
             <SidebarLink href="/communities" icon={<Users className="w-4 h-4" />}>Communities</SidebarLink>
           </div>
         </div>

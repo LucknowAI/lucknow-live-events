@@ -128,40 +128,44 @@ export function EventsExplorer() {
             <div className="flex items-center gap-3 overflow-x-auto pb-2 lg:pb-0 scrollbar-hide flex-shrink-0">
               
               {/* Topic Dropdown */}
-              <div className="relative flex-shrink-0">
-                <select
-                  value={currentTopic}
-                  onChange={(e) => onFilterChange("topic", e.target.value)}
-                  className="appearance-none h-10 rounded-full border border-border bg-card py-2 pl-10 pr-8 text-sm font-bold hover:bg-muted/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all cursor-pointer min-w-[140px]"
-                >
-                  <option value="">Any Topic</option>
-                  {topics.filter((t) => t.count && t.count > 0).map((t) => (
-                    <option key={t.name} value={t.name}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-                <Tag className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-                <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-              </div>
+              {topics.length > 0 && (
+                <div className="relative flex-shrink-0">
+                  <select
+                    value={currentTopic}
+                    onChange={(e) => onFilterChange("topic", e.target.value)}
+                    className="appearance-none h-10 rounded-full border border-border bg-card py-2 pl-10 pr-8 text-sm font-bold hover:bg-muted/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all cursor-pointer min-w-[140px]"
+                  >
+                    <option value="">Any Topic</option>
+                    {topics.filter((t) => t.count && t.count > 0).map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Tag className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                </div>
+              )}
 
               {/* Community Dropdown */}
-              <div className="relative flex-shrink-0">
-                <select
-                  value={currentCommunity}
-                  onChange={(e) => onFilterChange("community", e.target.value)}
-                  className="appearance-none h-10 rounded-full border border-border bg-card py-2 pl-10 pr-8 text-sm font-bold hover:bg-muted/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all cursor-pointer min-w-[160px]"
-                >
-                  <option value="">Any Community</option>
-                  {communities.map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-                <Users className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-                <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-              </div>
+              {communities.length > 0 && (
+                <div className="relative flex-shrink-0">
+                  <select
+                    value={currentCommunity}
+                    onChange={(e) => onFilterChange("community", e.target.value)}
+                    className="appearance-none h-10 rounded-full border border-border bg-card py-2 pl-10 pr-8 text-sm font-bold hover:bg-muted/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all cursor-pointer min-w-[160px]"
+                  >
+                    <option value="">Any Community</option>
+                    {communities.map((c) => (
+                      <option key={c.name} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <Users className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                </div>
+              )}
 
               {/* Mode Dropdown */}
               <div className="relative flex-shrink-0">
@@ -173,30 +177,31 @@ export function EventsExplorer() {
                   <option value="">Any Mode</option>
                   <option value="offline">In-Person</option>
                   <option value="online">Online</option>
-                  <option value="hybrid">Hybrid</option>
                 </select>
                 <MonitorPlay className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
                 <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
               </div>
 
               {/* Location Dropdown */}
-              <div className="relative flex-shrink-0">
-                <select
-                  value={currentLocality}
-                  onChange={(e) => onFilterChange("locality", e.target.value)}
-                  disabled={currentMode === "online"}
-                  className="appearance-none h-10 rounded-full border border-border bg-card py-2 pl-10 pr-8 text-sm font-bold hover:bg-muted/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-w-[150px]"
-                >
-                  <option value="">Any Location</option>
-                  {localities.map((l) => (
-                    <option key={l.name} value={l.name}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
-                <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-                <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
-              </div>
+              {localities.length > 0 && (
+                <div className="relative flex-shrink-0">
+                  <select
+                    value={currentLocality}
+                    onChange={(e) => onFilterChange("locality", e.target.value)}
+                    disabled={currentMode === "online"}
+                    className="appearance-none h-10 rounded-full border border-border bg-card py-2 pl-10 pr-8 text-sm font-bold hover:bg-muted/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed min-w-[150px]"
+                  >
+                    <option value="">Any Location</option>
+                    {localities.map((l) => (
+                      <option key={l.name} value={l.name}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                  <MapPin className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                  <ChevronDown className="absolute right-3.5 top-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+                </div>
+              )}
 
               {/* Mobile Submit Button (Hidden on wide screens as live search handles drops) */}
               <button

@@ -26,7 +26,7 @@ export default async function TopicsPage() {
       </div>
       {items.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border p-12 text-center">
-          <p className="text-muted-foreground mb-4">No topics yet — run a crawl or submit an event.</p>
+          <p className="text-muted-foreground mb-4">No topics yet.</p>
           <Link href="/submit" className="text-primary font-semibold hover:underline">
             Submit an event
           </Link>
