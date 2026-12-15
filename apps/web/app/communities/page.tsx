@@ -1,6 +1,7 @@
 import { facetService } from "@/lib/api";
 import { Users, ExternalLink, Star } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { CommunitySubmitForm } from "@/components/CommunitySubmitForm";
 
 export const metadata = {
@@ -23,12 +24,8 @@ const FEATURED_COMMUNITIES = [
 ];
 
 export default async function CommunitiesPage() {
-  let items: Awaited<ReturnType<typeof facetService.getCommunities>> = [];
-  try {
-    items = await facetService.getCommunities();
-  } catch {
-    /* empty */
-  }
+  await connection(); // per request, so a build never needs the API
+  const items = await facetService.getCommunities();
 
   // Filter out featured communities from the "More" section to avoid duplication if they exactly match
   const featuredNamesLower = FEATURED_COMMUNITIES.map(c => c.name.toLowerCase());

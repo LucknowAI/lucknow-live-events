@@ -1,5 +1,5 @@
 import { EventJsonLd } from "@/components/EventJsonLd";
-import { eventService } from "@/lib/api";
+import { ApiError, eventService } from "@/lib/api";
 import { googleCalendarTemplateUrl } from "@/lib/calendar-links";
 import { formatDate } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, Calendar as CalendarIcon, MapPin, Globe } from "lucide-react";
@@ -58,8 +58,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   let event;
   try {
     event = await eventService.getEvent(slug);
-  } catch {
-    notFound();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e; // outage, not a missing event: error.tsx
   }
 
   if (!event) notFound();

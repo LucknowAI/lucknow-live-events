@@ -1,39 +1,19 @@
 import { ArrowRight, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { eventService, Event } from "@/lib/api";
 import { EventCard } from "@/components/EventCard";
 
-export const revalidate = 60; // SSR with 60s cache
-
 export default async function HomePage() {
-  let currentEvents: Event[] = [];
-  let featuredEvents: Event[] = [];
-  let thisWeekEvents: Event[] = [];
-  let studentEvents: Event[] = [];
-
-  try {
-    currentEvents = (await eventService.getCurrent(6)).items;
-  } catch (e) {
-    console.error("Failed to fetch current events:", e);
-  }
-
-  try {
-    featuredEvents = await eventService.getFeatured();
-  } catch (e) {
-    console.error("Failed to fetch featured events:", e);
-  }
-
-  try {
-    thisWeekEvents = await eventService.getThisWeek();
-  } catch (e) {
-    console.error("Failed to fetch this week events:", e);
-  }
-
-  try {
-    studentEvents = await eventService.getStudentFriendly();
-  } catch (e) {
-    console.error("Failed to fetch student-friendly events:", e);
-  }
+  // Render per request (the API reads keep their 60s cache), so a build never
+  // needs the API. A failed read goes to error.tsx instead of an empty section.
+  await connection();
+  const [{ items: currentEvents }, featuredEvents, thisWeekEvents, studentEvents] = await Promise.all([
+    eventService.getCurrent(6),
+    eventService.getFeatured(),
+    eventService.getThisWeek(),
+    eventService.getStudentFriendly(),
+  ]);
 
   return (
     <div className="flex flex-col gap-16 py-12 px-6">

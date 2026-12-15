@@ -1,6 +1,7 @@
 import { facetService } from "@/lib/api";
 import { Hash } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
 
 export const metadata = {
   title: "Topics",
@@ -8,12 +9,8 @@ export const metadata = {
 };
 
 export default async function TopicsPage() {
-  let items: Awaited<ReturnType<typeof facetService.getTopics>> = [];
-  try {
-    items = await facetService.getTopics();
-  } catch {
-    /* empty */
-  }
+  await connection(); // per request, so a build never needs the API
+  const items = await facetService.getTopics();
 
   return (
     <div className="max-w-3xl mx-auto py-12 px-6">

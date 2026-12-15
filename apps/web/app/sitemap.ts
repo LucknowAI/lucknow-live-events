@@ -1,22 +1,21 @@
 import { MetadataRoute } from 'next'
+import { connection } from 'next/server'
 import { eventService } from '@/lib/api'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
 
-  let eventRoutes: MetadataRoute.Sitemap = []
-  try {
-    // The API caps limit at 200; a larger value returns 422 and no event URLs.
-    const { items } = await eventService.getEvents({ limit: 200 })
-    eventRoutes = items.map((event) => ({
-      url: `${baseUrl}/events/${event.slug}`,
-      lastModified: new Date(event.updated_at || event.start_at),
-      changeFrequency: 'daily',
-      priority: 0.8,
-    }))
-  } catch (e) {
-    console.error('Failed to generate event sitemaps', e)
-  }
+  // On an API failure this throws (500), so crawlers retry instead of reading
+  // a sitemap with no events.
+  await connection()
+  // The API caps limit at 200; a larger value returns 422 and no event URLs.
+  const { items } = await eventService.getEvents({ limit: 200 })
+  const eventRoutes: MetadataRoute.Sitemap = items.map((event) => ({
+    url: `${baseUrl}/events/${event.slug}`,
+    lastModified: new Date(event.updated_at || event.start_at),
+    changeFrequency: 'daily',
+    priority: 0.8,
+  }))
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {

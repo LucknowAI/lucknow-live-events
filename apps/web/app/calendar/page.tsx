@@ -1,8 +1,7 @@
 import { eventService, type Event } from "@/lib/api";
 import { CalendarDays, MapPin, Clock } from "lucide-react";
 import Link from "next/link";
-
-export const revalidate = 300;
+import { connection } from "next/server";
 
 const ICS_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL
@@ -54,16 +53,12 @@ function isUpcoming(isoString: string): boolean {
 }
 
 export default async function CalendarPage() {
-  let events: Event[] = [];
-  try {
-    // Fetch more events and filter to upcoming ones only on the calendar
-    const res = await eventService.getEvents({ limit: 200, page: 1 });
-    events = res.items.filter((e) => isUpcoming(e.start_at));
-    // Sort by start date ascending
-    events.sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
-  } catch (e) {
-    console.error("Failed to fetch calendar events:", e);
-  }
+  await connection(); // per request, so a build never needs the API
+  // Fetch more events and filter to upcoming ones only on the calendar
+  const res = await eventService.getEvents({ limit: 200, page: 1 });
+  const events = res.items.filter((e) => isUpcoming(e.start_at));
+  // Sort by start date ascending
+  events.sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
 
   const grouped = groupByDate(events);
 
