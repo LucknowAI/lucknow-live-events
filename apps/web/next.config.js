@@ -5,6 +5,20 @@ const nextConfig = {
       { protocol: "https", hostname: "**" },
     ],
   },
+  async redirects() {
+    // Mission Control is the only admin dashboard. The old /admin page showed
+    // moderation counts that its own queue could not list (#120), so its URLs
+    // now lead to Mission Control. Both use the same admin_token, so a signed-in
+    // admin stays signed in.
+    return [
+      { source: "/admin", destination: "/mission-control", permanent: false },
+      {
+        source: "/admin/login",
+        destination: "/mission-control/login",
+        permanent: false,
+      },
+    ];
+  },
   async rewrites() {
     // Determines where the FastAPI backend lives, for all three environments:
     //
