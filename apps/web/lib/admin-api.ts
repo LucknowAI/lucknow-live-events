@@ -138,7 +138,9 @@ export const adminService = {
     const { data } = await adminApi.get<AdminSource[]>("/admin/sources");
     return data;
   },
-  createSource: async (payload: Partial<AdminSource> & { base_url: string; name: string }): Promise<AdminSource> => {
+  createSource: async (
+    payload: Partial<AdminSource> & { base_url: string; name: string; config_json?: Record<string, unknown> },
+  ): Promise<AdminSource> => {
     const { data } = await adminApi.post<AdminSource>("/admin/sources", payload);
     return data;
   },

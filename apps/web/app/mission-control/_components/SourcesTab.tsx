@@ -10,21 +10,119 @@ const STATUS_CONFIG = {
   blacklisted: { label: "Blacklisted", color: "bg-destructive/10 text-destructive" },
 };
 
+// The platforms the engine can run (backend/engine/sources REGISTRY) and the
+// config_json keys each adapter reads (REQUIRED_CONFIG in admin_service.py).
+type PlatformId = "bevy" | "luma" | "unstop";
+
+const UNSTOP_TYPES = ["hackathons", "competitions", "workshops"] as const;
+
+const PLATFORMS: Record<PlatformId, { label: string; urlPlaceholder: string }> = {
+  bevy: { label: "Bevy (GDG chapters)", urlPlaceholder: "https://gdg.community.dev/gdg-lucknow/" },
+  luma: { label: "Luma", urlPlaceholder: "https://lu.ma/lucknow" },
+  unstop: { label: "Unstop", urlPlaceholder: "https://unstop.com/hackathons" },
+};
+
+// Admin-facing names for the config_json keys, used when the API reports a missing key.
+const FIELD_LABELS: Record<string, string> = {
+  chapter_id: "Chapter ID",
+  latitude: "Latitude",
+  longitude: "Longitude",
+  opportunity_types: "Opportunity types",
+};
+
+type ConfigForm = { chapter_id: string; latitude: string; longitude: string; opportunity_types: string[] };
+
+/** Builds config_json for the platform, or returns the message for the field the admin must fix. */
+export function buildSourceConfig(
+  platform: PlatformId,
+  form: ConfigForm,
+): { config: Record<string, unknown> } | { error: string } {
+  if (platform === "bevy") {
+    const id = Number(form.chapter_id);
+    if (!form.chapter_id.trim() || !Number.isInteger(id) || id <= 0) {
+      return { error: "Chapter ID must be a whole number, e.g. 1227." };
+    }
+    return { config: { chapter_id: id } };
+  }
+  if (platform === "luma") {
+    const lat = Number(form.latitude);
+    const lng = Number(form.longitude);
+    if (!form.latitude.trim() || !Number.isFinite(lat) || lat < -90 || lat > 90) {
+      return { error: "Latitude must be a number between -90 and 90." };
+    }
+    if (!form.longitude.trim() || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      return { error: "Longitude must be a number between -180 and 180." };
+    }
+    return { config: { latitude: lat, longitude: lng } };
+  }
+  if (form.opportunity_types.length === 0) {
+    return { error: "Pick at least one opportunity type." };
+  }
+  return { config: { opportunity_types: form.opportunity_types } };
+}
+
+/** Turns an API error into a sentence that names the form field, not the internal config_json key. */
+export function sourceErrorMessage(detail: unknown): string {
+  if (typeof detail === "string") {
+    const missing = detail.match(/^config_json for \w+ needs: (.+)$/);
+    if (missing) {
+      const fields = missing[1].split(", ").map((key) => FIELD_LABELS[key] ?? key);
+      return `Fill in ${fields.join(" and ")}.`;
+    }
+    return detail;
+  }
+  // FastAPI validation errors come as a list of { msg } objects.
+  if (Array.isArray(detail)) {
+    const msgs = detail.map((d) => (d && typeof d === "object" && "msg" in d ? String(d.msg) : "")).filter(Boolean);
+    if (msgs.length) return msgs.join(" ");
+  }
+  return "Failed to add source";
+}
+
+const inputClass =
+  "mt-1 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm focus:border-primary focus:outline-none";
+const labelClass = "text-xs font-semibold text-muted-foreground uppercase tracking-wider";
+
 function AddSourceModal({ onClose, onAdded }: { onClose: () => void; onAdded: (s: AdminSource) => void }) {
-  const [form, setForm] = useState({ name: "", base_url: "", platform: "", crawl_interval_hours: 6 });
+  const [form, setForm] = useState({ name: "", base_url: "", platform: "bevy" as PlatformId });
+  const [config, setConfig] = useState<ConfigForm>({
+    chapter_id: "",
+    latitude: "",
+    longitude: "",
+    opportunity_types: ["hackathons"],
+  });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  function toggleType(type: string) {
+    setConfig((c) => ({
+      ...c,
+      opportunity_types: c.opportunity_types.includes(type)
+        ? c.opportunity_types.filter((t) => t !== type)
+        : [...c.opportunity_types, type],
+    }));
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError("");
+    const built = buildSourceConfig(form.platform, config);
+    if ("error" in built) {
+      setError(built.error);
+      return;
+    }
+    setSaving(true);
     try {
-      const s = await adminService.createSource({ name: form.name, base_url: form.base_url, platform: form.platform || undefined });
+      const s = await adminService.createSource({
+        name: form.name,
+        base_url: form.base_url,
+        platform: form.platform,
+        config_json: built.config,
+      });
       onAdded(s);
       onClose();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Failed to add source");
+      setError(sourceErrorMessage(e?.response?.data?.detail));
     } finally { setSaving(false); }
   }
 
@@ -33,26 +131,115 @@ function AddSourceModal({ onClose, onAdded }: { onClose: () => void; onAdded: (s
       <div className="bg-card border border-border rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-extrabold text-lg">Add Source</h3>
-          <button onClick={onClose}><X className="w-5 h-5" /></button>
+          <button onClick={onClose} aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
         <form onSubmit={submit} className="space-y-3">
-          {[
-            { label: "Name", key: "name", placeholder: "GDG Lucknow Meetup", required: true },
-            { label: "Base URL", key: "base_url", placeholder: "https://lu.ma/gdg-lucknow", required: true },
-            { label: "Platform (optional)", key: "platform", placeholder: "luma / commudle / unstop", required: false },
-          ].map(({ label, key, placeholder, required }) => (
-            <div key={key}>
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{label}</label>
+          <div>
+            <label htmlFor="source-platform" className={labelClass}>Platform</label>
+            <select
+              id="source-platform"
+              value={form.platform}
+              onChange={(e) => { setForm((f) => ({ ...f, platform: e.target.value as PlatformId })); setError(""); }}
+              className={inputClass}
+            >
+              {(Object.keys(PLATFORMS) as PlatformId[]).map((id) => (
+                <option key={id} value={id}>{PLATFORMS[id].label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="source-name" className={labelClass}>Name</label>
+            <input
+              id="source-name"
+              required
+              placeholder="GDG Lucknow"
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label htmlFor="source-url" className={labelClass}>Base URL</label>
+            <input
+              id="source-url"
+              required
+              type="url"
+              placeholder={PLATFORMS[form.platform].urlPlaceholder}
+              value={form.base_url}
+              onChange={(e) => setForm((f) => ({ ...f, base_url: e.target.value }))}
+              className={inputClass}
+            />
+          </div>
+
+          {form.platform === "bevy" && (
+            <div>
+              <label htmlFor="source-chapter" className={labelClass}>Chapter ID</label>
               <input
-                required={required}
-                placeholder={placeholder}
-                value={(form as any)[key]}
-                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                className="mt-1 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm focus:border-primary focus:outline-none"
+                id="source-chapter"
+                required
+                inputMode="numeric"
+                placeholder="1227"
+                value={config.chapter_id}
+                onChange={(e) => setConfig((c) => ({ ...c, chapter_id: e.target.value }))}
+                className={inputClass}
               />
+              <p className="mt-1 text-xs text-muted-foreground">
+                In the chapter page&apos;s source, look for <code>chapter_id = &apos;1227&apos;</code>.
+              </p>
             </div>
-          ))}
-          {error && <p className="text-xs text-destructive">{error}</p>}
+          )}
+
+          {form.platform === "luma" && (
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="source-lat" className={labelClass}>Latitude</label>
+                <input
+                  id="source-lat"
+                  required
+                  inputMode="decimal"
+                  placeholder="26.8467"
+                  value={config.latitude}
+                  onChange={(e) => setConfig((c) => ({ ...c, latitude: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="source-lng" className={labelClass}>Longitude</label>
+                <input
+                  id="source-lng"
+                  required
+                  inputMode="decimal"
+                  placeholder="80.9462"
+                  value={config.longitude}
+                  onChange={(e) => setConfig((c) => ({ ...c, longitude: e.target.value }))}
+                  className={inputClass}
+                />
+              </div>
+              <p className="col-span-2 -mt-1 text-xs text-muted-foreground">
+                Luma lists events near this point. Lucknow is 26.8467, 80.9462.
+              </p>
+            </div>
+          )}
+
+          {form.platform === "unstop" && (
+            <fieldset>
+              <legend className={labelClass}>Opportunity types</legend>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {UNSTOP_TYPES.map((type) => (
+                  <label key={type} className="flex items-center gap-1.5 text-sm capitalize">
+                    <input
+                      type="checkbox"
+                      checked={config.opportunity_types.includes(type)}
+                      onChange={() => toggleType(type)}
+                    />
+                    {type}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+
+          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
           <div className="flex gap-3 pt-1">
             <button type="button" onClick={onClose} className="flex-1 rounded-lg border border-border py-2 text-sm font-semibold">Cancel</button>
             <button type="submit" disabled={saving} className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-bold disabled:opacity-50">
