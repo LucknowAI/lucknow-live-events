@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, HttpUrl
 
 
 class FacetItem(BaseModel):
@@ -10,3 +10,9 @@ class FacetItem(BaseModel):
 
 class FacetsListResponse(BaseModel):
     items: list[FacetItem]
+
+
+class PublicCommunity(BaseModel):
+    name: str
+    url: HttpUrl
+    description: str | None
