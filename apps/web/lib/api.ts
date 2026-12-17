@@ -90,7 +90,7 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
     ...options,
     headers,
     // Add cache revalidation strategy
-    next: { revalidate: 60 }
+    next: { revalidate: options.next?.revalidate ?? 60 }
   });
 
   if (!response.ok) {
@@ -111,7 +111,15 @@ export const fetcher = async (url: string) => {
   return res.json();
 };
 
+export interface PublicCommunity {
+  name: string;
+  url: string;
+  description: string | null;
+}
+
 export const facetService = {
+  getApprovedCommunities: () =>
+    fetchApi<PublicCommunity[]>("/communities/approved", { next: { revalidate: 0 } }),
   getTopics: async (): Promise<FacetItem[]> => {
     const data = await fetchApi<FacetsResponse>("/topics");
     return data.items;
