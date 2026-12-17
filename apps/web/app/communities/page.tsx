@@ -5,7 +5,7 @@ import { CommunitySubmitForm } from "@/components/CommunitySubmitForm";
 
 export const metadata = {
   title: "Communities",
-  description: "Communities and groups with published events in Lucknow.",
+  description: "Discover featured, community-submitted and event-hosting groups in Lucknow.",
 };
 
 const FEATURED_COMMUNITIES = [
@@ -22,17 +22,33 @@ const FEATURED_COMMUNITIES = [
   { name: "AI Club - LPCPS", url: "https://lpcps.org.in/Clubs#AI-CLUB" }
 ];
 
-export default async function CommunitiesPage() {
-  let items: Awaited<ReturnType<typeof facetService.getCommunities>> = [];
-  try {
-    items = await facetService.getCommunities();
-  } catch {
-    /* empty */
-  }
+function nameKey(name: string) {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
 
-  // Filter out featured communities from the "More" section to avoid duplication if they exactly match
-  const featuredNamesLower = FEATURED_COMMUNITIES.map(c => c.name.toLowerCase());
-  const moreCommunities = items.filter(c => !featuredNamesLower.includes(c.name.toLowerCase()));
+function urlKey(url: string) {
+  return url.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+}
+
+export default async function CommunitiesPage() {
+  const [events, approved] = await Promise.all([
+    facetService.getCommunities().catch(() => []),
+    facetService.getApprovedCommunities().catch(() => null),
+  ]);
+
+  const names = new Set(FEATURED_COMMUNITIES.map(c => nameKey(c.name)));
+  const urls = new Set(FEATURED_COMMUNITIES.map(c => urlKey(c.url)));
+  const submitted = (approved ?? []).filter(c => {
+    if (names.has(nameKey(c.name)) || urls.has(urlKey(c.url))) return false;
+    names.add(nameKey(c.name));
+    return true;
+  });
+  const eventGroups = new Map<string, (typeof events)[number]>();
+  for (const group of events) {
+    const key = nameKey(group.name);
+    if (!eventGroups.has(key)) eventGroups.set(key, group);
+  }
+  const moreCommunities = [...eventGroups.values()].filter(c => !names.has(nameKey(c.name)));
 
   return (
     <div className="max-w-6xl mx-auto py-12 px-6">
@@ -73,31 +89,66 @@ export default async function CommunitiesPage() {
 
       <div className="w-full h-px bg-border my-12" />
 
-      <div className="mb-8">
-        <h2 className="text-2xl font-bold mb-6">More Communities</h2>
-        {moreCommunities.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border p-12 text-center bg-card">
-            <p className="text-muted-foreground">No other communities indexed yet.</p>
-          </div>
-        ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {moreCommunities.map((c) => (
-              <li key={c.name}>
-                <Link
-                  href={`/events?community=${encodeURIComponent(c.name)}`}
-                  className="flex justify-between items-center rounded-xl border border-border bg-card px-5 py-4 hover:border-primary transition-all shadow-sm"
-                >
-                  <span className="font-bold text-sm truncate pr-4">{c.name}</span>
-                  <span className="text-xs font-extrabold bg-muted text-muted-foreground px-2.5 py-1 rounded-full whitespace-nowrap">
-                    {c.count} events
-                  </span>
-                </Link>
-              </li>
-            ))}
+      {approved === null && (
+        <p role="status" className="mb-6 text-muted-foreground">
+          Approved community links are temporarily unavailable. Please try again later.
+        </p>
+      )}
+      {submitted.length > 0 && (
+        <section className="mb-10">
+          <h2 className="text-2xl font-bold mb-6">Community Submissions</h2>
+          <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {submitted.map(c => {
+              const group = eventGroups.get(nameKey(c.name));
+              return (
+                <li key={c.url} className="rounded-2xl border border-border bg-card p-6">
+                  <a href={c.url} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2 font-bold text-lg break-words hover:text-primary">
+                    <span className="min-w-0">{c.name}</span>
+                    <ExternalLink className="w-4 h-4 shrink-0" />
+                  </a>
+                  {c.description && (
+                    <p className="mt-2 text-sm text-muted-foreground break-words">{c.description}</p>
+                  )}
+                  {group && (
+                    <Link href={`/events?community=${encodeURIComponent(group.name)}`}
+                      className="inline-block mt-3 text-sm font-semibold text-primary hover:underline">
+                      {group.count} {group.count === 1 ? "event" : "events"}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
           </ul>
-        )}
-      </div>
+        </section>
+      )}
 
+      {(moreCommunities.length > 0 || approved?.length === 0) && (
+        <div className="mb-8">
+          <h2 className="text-2xl font-bold mb-6">More Communities</h2>
+          {moreCommunities.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-border p-12 text-center bg-card">
+              <p className="text-muted-foreground">No other communities indexed yet.</p>
+            </div>
+          ) : (
+            <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {moreCommunities.map((c) => (
+                <li key={c.name}>
+                  <Link
+                    href={`/events?community=${encodeURIComponent(c.name)}`}
+                    className="flex justify-between items-center rounded-xl border border-border bg-card px-5 py-4 hover:border-primary transition-all shadow-sm"
+                  >
+                    <span className="font-bold text-sm truncate pr-4">{c.name}</span>
+                    <span className="text-xs font-extrabold bg-muted text-muted-foreground px-2.5 py-1 rounded-full whitespace-nowrap">
+                      {c.count} events
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <CommunitySubmitForm />
     </div>
   );

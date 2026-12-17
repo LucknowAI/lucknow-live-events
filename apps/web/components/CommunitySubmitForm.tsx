@@ -39,7 +39,8 @@ export function CommunitySubmitForm() {
         <h2 className="text-xl font-bold">Did we miss a community?</h2>
       </div>
       <p className="text-sm text-muted-foreground mb-6">
-        Add it here! Your submission will be sent to moderation and added to the directory upon approval.
+        Submit a community for review. Approved groups appear in the directory, even without events.
+        Groups already listed appear only once.
       </p>
       
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-4">
@@ -56,6 +57,8 @@ export function CommunitySubmitForm() {
         <div className="flex-1">
           <input
             type="url"
+            pattern="[Hh][Tt][Tt][Pp][Ss]?://.+"
+            title="Enter a link starting with http:// or https://"
             placeholder="Community Link"
             value={link}
             onChange={(e) => setLink(e.target.value)}
