@@ -44,6 +44,29 @@ async def test_community_submission_is_stored_and_listed_for_admin(client: Async
     assert listed[0]["community_url"] == payload["community_url"]
 
 
+async def test_approved_list_requires_admin_and_excludes_pending(client: AsyncClient, as_admin):
+    approved = await client.post(
+        "/api/v1/submissions/communities",
+        json={"community_name": "Approved Group", "community_url": "https://example.org/approved"},
+    )
+    pending = await client.post(
+        "/api/v1/submissions/communities",
+        json={"community_name": "Pending Group", "community_url": "https://example.org/pending"},
+    )
+    assert approved.status_code == pending.status_code == 201
+    assert (
+        await client.post(f"/api/v1/admin/moderation/communities/{approved.json()['id']}/approve")
+    ).status_code == 200
+
+    path = "/api/v1/admin/moderation/communities?status=approved"
+    response = await client.get(path)
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [approved.json()["id"]]
+
+    app.dependency_overrides.pop(get_current_admin)
+    assert (await client.get(path)).status_code in (401, 403)
+
+
 DIRECTORY = "/api/v1/communities/approved"
 
 

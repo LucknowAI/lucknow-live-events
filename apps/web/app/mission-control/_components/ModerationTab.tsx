@@ -83,7 +83,7 @@ export function ModerationTab({ onSubmissionsChanged }: { onSubmissionsChanged: 
         <div>
           <h2 className="font-extrabold text-lg">Community Review</h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Community links submitted by users for listing on the site. Review and approve or reject.
+            Review pending community links and remove approved links from the directory.
           </p>
         </div>
         <button
