@@ -159,3 +159,9 @@ async def test_inflight_read_cannot_restore_invalidated_directory(monkeypatch):
     await discovery_service.list_approved_communities(db)
     await discovery_service.list_approved_communities(db)
     assert loader.await_count == 2
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+async def test_malformed_community_id_is_rejected(client: AsyncClient, as_admin, decision):
+    response = await client.post(f"/api/v1/admin/moderation/communities/not-a-uuid/{decision}")
+    assert response.status_code == 422

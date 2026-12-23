@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from uuid import UUID
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -95,7 +96,7 @@ async def create_community_submission(
 
 @router.post("/communities/{submission_id}/approve", response_model=dict)
 async def approve_community(
-    submission_id: str,
+    submission_id: UUID,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
 ):
@@ -108,7 +109,7 @@ async def approve_community(
 
 @router.post("/communities/{submission_id}/reject", response_model=dict)
 async def reject_community(
-    submission_id: str,
+    submission_id: UUID,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
 ):
