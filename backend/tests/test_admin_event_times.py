@@ -64,3 +64,30 @@ async def test_move_start_without_an_end(client, db_session, event):
     await db_session.refresh(event)
     assert event.start_at == datetime(2030, 1, 2, 10, tzinfo=UTC)
     assert event.end_at is None
+
+
+@pytest.mark.parametrize("hour", [None, 13])
+async def test_clear_end_alone_or_while_moving_start_past_old_end(client, db_session, event, hour):
+    payload = {"end_at": None}
+    expected_start = event.start_at
+    if hour is not None:
+        expected_start = event.start_at.replace(hour=hour)
+        payload["start_at"] = expected_start.isoformat()
+
+    response = await client.put(f"/api/v1/admin/events/{event.id}", json=payload)
+    assert response.status_code == 200
+    assert response.json()["end_at"] is None
+    await db_session.refresh(event)
+    assert event.end_at is None
+    assert event.start_at == expected_start
+
+
+async def test_omitted_end_is_preserved_and_other_nulls_are_ignored(client, db_session, event):
+    before = event.start_at, event.end_at
+    response = await client.put(
+        f"/api/v1/admin/events/{event.id}", json={"title": "Updated", "start_at": None}
+    )
+    assert response.status_code == 200
+    await db_session.refresh(event)
+    assert event.title == "Updated"
+    assert (event.start_at, event.end_at) == before

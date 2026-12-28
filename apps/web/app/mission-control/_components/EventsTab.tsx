@@ -65,8 +65,11 @@ function EditModal({ event, onClose, onSaved }: {
       const payload: EventUpdate = {
         ...form,
         ...(startIST ? { start_at: fromISTInput(startIST) } : {}),
-        ...(endIST   ? { end_at:   fromISTInput(endIST)   } : {}),
       };
+      // An omitted end keeps the stored value. Only an explicit null clears it.
+      if (endIST !== toISTInput(event.end_at)) {
+        payload.end_at = fromISTInput(endIST) ?? null;
+      }
       const updated = await adminService.updateEvent(event.id, payload);
       onSaved(updated as unknown as AdminEvent);
       onClose();

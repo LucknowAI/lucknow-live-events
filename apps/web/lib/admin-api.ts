@@ -80,7 +80,7 @@ export interface EventUpdate {
   description?: string;
   short_description?: string;
   start_at?: string;
-  end_at?: string;
+  end_at?: string | null;
   city?: string;
   locality?: string;
   venue_name?: string;

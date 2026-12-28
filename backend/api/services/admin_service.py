@@ -217,6 +217,8 @@ async def update_event(db: AsyncSession, event_id: str, data: dict[str, Any]) ->
     ev = await db.get(Event, event_id, with_for_update=True)
     if ev is None:
         return None
+    # Only end_at supports clearing with null. Use the same values for validation and saving.
+    data = {k: v for k, v in data.items() if v is not None or k == "end_at"}
     if "start_at" in data or "end_at" in data:
         start = data.get("start_at", ev.start_at)
         end = data.get("end_at", ev.end_at)
@@ -253,7 +255,7 @@ async def update_event(db: AsyncSession, event_id: str, data: dict[str, Any]) ->
         "audience_json",
     }
     for k, v in data.items():
-        if k in allowed_fields and v is not None:
+        if k in allowed_fields:
             setattr(ev, k, v)
     ev.updated_at = datetime.now(timezone.utc)
     await db.commit()
