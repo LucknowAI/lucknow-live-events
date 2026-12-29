@@ -59,9 +59,9 @@ function isUpcoming(isoString: string): boolean {
 
 export default async function CalendarPage() {
   await connection(); // per request, so a build never needs the API
-  // Fetch more events and filter to upcoming ones only on the calendar
+  // Date TBA events can have a placeholder start time.
   const res = await eventService.getEvents({ limit: 200, page: 1 });
-  const events = res.items.filter((e) => isUpcoming(e.start_at));
+  const events = res.items.filter((e) => !e.date_tba && isUpcoming(e.start_at));
   // Sort by start date ascending
   events.sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
 
