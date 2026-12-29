@@ -18,7 +18,10 @@ def auth(monkeypatch):
         monkeypatch.setenv("DATABASE_URL", "postgresql+asyncpg://unused/unused_test")
     from api.core import security
     from api.core.config import settings
+    from api.core.limiter import limiter
     from api.routers.admin.auth import router
+
+    limiter._storage.reset()
 
     monkeypatch.setattr(settings, "JWT_SECRET", "test-only-signing-key-never-deploy")
     monkeypatch.setattr(settings, "ADMIN_EMAIL", "admin@example.com")
@@ -66,6 +69,20 @@ def test_password_login_still_issues_admin_token(auth):
 def test_invalid_credentials_are_rejected(auth, email, password):
     _, _, client = auth
     assert client.post("/login", json={"email": email, "password": password}).status_code == 401
+
+
+def test_repeated_login_attempts_are_blocked(auth):
+    from api.main import app
+
+    settings, _, _ = auth
+    url = "/api/v1/admin/auth/login"
+    wrong = {"email": settings.ADMIN_EMAIL, "password": "wrong-password"}
+    correct = {"email": settings.ADMIN_EMAIL, "password": "test-only-password"}
+    with TestClient(app) as client:
+        assert [client.post(url, json=wrong).status_code for _ in range(10)] == [401] * 10
+        # Even the right password is refused, so guessing past the limit reveals nothing.
+        assert client.post(url, json=correct).status_code == 429
+        assert client.post(url + "%0A", json=correct).status_code == 429
 
 
 def test_missing_password_hash_disables_login(auth, monkeypatch):

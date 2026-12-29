@@ -16,22 +16,14 @@ router = APIRouter()
 
 @router.get("/events.json")
 async def events_json(db: AsyncSession = Depends(get_db)):
-    stmt = (
-        select(Event)
-        .where(public_filter())
-        .order_by(Event.start_at.asc())
-    )
+    stmt = select(Event).where(public_filter()).order_by(Event.start_at.asc())
     events = (await db.execute(stmt)).scalars().all()
     return events
 
 
 @router.get("/events.ics")
 async def events_ics(db: AsyncSession = Depends(get_db)):
-    stmt = (
-        select(Event)
-        .where(public_filter())
-        .order_by(Event.start_at.asc())
-    )
+    stmt = select(Event).where(public_filter()).order_by(Event.start_at.asc())
     events = (await db.execute(stmt)).scalars().all()
 
     cal = Calendar()
@@ -45,7 +37,9 @@ async def events_ics(db: AsyncSession = Depends(get_db)):
         ve.add("dtstart", e.start_at)
         if e.end_at is not None:
             ve.add("dtend", e.end_at)
-        desc = (e.short_description or "") + f"\n\nRegister: {e.registration_url or e.canonical_url}"
+        desc = (
+            e.short_description or ""
+        ) + f"\n\nRegister: {e.registration_url or e.canonical_url}"
         ve.add("description", desc.strip())
         if e.mode in ("online", "hybrid"):
             ve.add("location", "Online")
@@ -59,4 +53,3 @@ async def events_ics(db: AsyncSession = Depends(get_db)):
         cal.add_component(ve)
 
     return Response(content=cal.to_ical(), media_type="text/calendar")
-

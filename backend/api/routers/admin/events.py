@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +10,7 @@ from api.core.database import get_db
 from api.core.deps import get_current_admin
 from api.schemas.admin import (
     AdminEventListResponse,
+    AdminEventOut,
     EventUpdate,
 )
 from api.schemas.event import EventDetailResponse
@@ -32,17 +34,18 @@ async def list_all_events(
     return AdminEventListResponse(items=items, page=page, limit=limit, total=total)
 
 
-@router.put("/{event_id}", response_model=EventDetailResponse)
+@router.put("/{event_id}", response_model=AdminEventOut)
 async def update_event(
-    event_id: str,
+    event_id: UUID,
     payload: EventUpdate,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
 ):
     """Full update of event details from admin dashboard."""
-    ev = await admin_service.update_event(
-        db, event_id, {k: v for k, v in payload.model_dump().items() if v is not None}
-    )
+    try:
+        ev = await admin_service.update_event(db, event_id, payload.model_dump(exclude_none=True))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if ev is None:
         raise HTTPException(status_code=404, detail="Event not found")
     return ev
@@ -50,7 +53,7 @@ async def update_event(
 
 @router.patch("/{event_id}/feature", response_model=EventDetailResponse)
 async def feature_event(
-    event_id: str,
+    event_id: UUID,
     featured: bool = True,
     admin: Admin = None,
     db: AsyncSession = Depends(get_db),
@@ -63,7 +66,7 @@ async def feature_event(
 
 @router.patch("/{event_id}/cancel", response_model=EventDetailResponse)
 async def cancel_event(
-    event_id: str,
+    event_id: UUID,
     admin: Admin = None,
     db: AsyncSession = Depends(get_db),
 ):
@@ -75,7 +78,7 @@ async def cancel_event(
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_event(
-    event_id: str,
+    event_id: UUID,
     admin: Admin = None,
     db: AsyncSession = Depends(get_db),
 ):

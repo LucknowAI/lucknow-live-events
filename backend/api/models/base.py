@@ -30,4 +30,3 @@ class TimestampMixin:
 
 def uuid_pk() -> mapped_column:
     return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-

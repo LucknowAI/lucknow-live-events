@@ -1,9 +1,7 @@
 import { eventService, type Event } from "@/lib/api";
 import { CalendarDays, MapPin, Clock } from "lucide-react";
 import Link from "next/link";
-import { ComingSoonButton } from "@/components/ComingSoonButton";
-
-export const revalidate = 300;
+import { connection } from "next/server";
 
 const ICS_URL =
   process.env.NEXT_PUBLIC_BACKEND_URL
@@ -21,8 +19,13 @@ function groupByDate(events: Event[]): GroupedDate[] {
 
   for (const event of events) {
     const d = new Date(event.start_at);
-    // ISO date key for sorting
-    const isoKey = d.toISOString().slice(0, 10); // e.g. "2026-04-30"
+    // IST date key for grouping and sorting, matching the label and time below.
+    const isoKey = d.toLocaleDateString("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }); // e.g. "2026-05-01"
     const label = d.toLocaleDateString("en-US", {
       timeZone: "Asia/Kolkata",
       weekday: "short",
@@ -55,16 +58,12 @@ function isUpcoming(isoString: string): boolean {
 }
 
 export default async function CalendarPage() {
-  let events: Event[] = [];
-  try {
-    // Fetch more events and filter to upcoming ones only on the calendar
-    const res = await eventService.getEvents({ limit: 200, page: 1 });
-    events = res.items.filter((e) => isUpcoming(e.start_at));
-    // Sort by start date ascending
-    events.sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
-  } catch (e) {
-    console.error("Failed to fetch calendar events:", e);
-  }
+  await connection(); // per request, so a build never needs the API
+  // Fetch more events and filter to upcoming ones only on the calendar
+  const res = await eventService.getEvents({ limit: 200, page: 1 });
+  const events = res.items.filter((e) => isUpcoming(e.start_at));
+  // Sort by start date ascending
+  events.sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
 
   const grouped = groupByDate(events);
 
@@ -78,9 +77,12 @@ export default async function CalendarPage() {
             <p className="text-sm font-semibold text-muted-foreground mt-1">Upcoming events mapped sequentially</p>
           </div>
         </div>
-        <ComingSoonButton className="flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-bold hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm">
+        <a
+          href={ICS_URL}
+          className="flex items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-sm font-bold hover:bg-primary hover:text-primary-foreground hover:border-primary transition-all shadow-sm"
+        >
           <CalendarDays className="w-4 h-4" /> Subscribe (.ics)
-        </ComingSoonButton>
+        </a>
       </div>
 
       {grouped.length === 0 ? (

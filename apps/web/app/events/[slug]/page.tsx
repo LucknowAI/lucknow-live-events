@@ -1,5 +1,5 @@
 import { EventJsonLd } from "@/components/EventJsonLd";
-import { eventService } from "@/lib/api";
+import { ApiError, eventService } from "@/lib/api";
 import { googleCalendarTemplateUrl } from "@/lib/calendar-links";
 import { formatDate } from "@/lib/utils";
 import { ArrowLeft, ArrowRight, Calendar as CalendarIcon, MapPin, Globe } from "lucide-react";
@@ -58,8 +58,9 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
   let event;
   try {
     event = await eventService.getEvent(slug);
-  } catch {
-    notFound();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) notFound();
+    throw e; // outage, not a missing event: error.tsx
   }
 
   if (!event) notFound();
@@ -93,9 +94,11 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
 
           <div className="p-8 md:p-12 relative">
             <div className="flex flex-wrap items-center gap-3 mb-6">
-              <span className="inline-flex rounded-full border border-border bg-background px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                {event.event_type}
-              </span>
+              {event.event_type && (
+                <span className="inline-flex rounded-full border border-border bg-background px-3 py-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  {event.event_type}
+                </span>
+              )}
               {event.is_free && (
                 <span className="inline-flex rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-bold uppercase tracking-wider">
                   FREE
@@ -141,7 +144,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ sl
                       Location
                     </h3>
                     <p className="text-lg font-medium text-foreground capitalize">
-                      {event.venue || event.locality || "TBD"}
+                      {event.mode === "online" ? "Online" : event.venue || event.locality || "TBD"}
                     </p>
                   </div>
                 </div>

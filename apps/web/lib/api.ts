@@ -69,6 +69,16 @@ export interface FacetsResponse {
   items: FacetItem[];
 }
 
+export class ApiError extends Error {
+  status: number;
+
+  constructor(status: number, statusText: string) {
+    super(`API Error: ${status} ${statusText}`);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
   const baseUrl = resolveBaseUrl();
   const url = `${baseUrl}${endpoint}`;
@@ -79,12 +89,12 @@ async function fetchApi<T>(endpoint: string, options: RequestInit = {}): Promise
   const response = await fetch(url, {
     ...options,
     headers,
-    // Add cache revalidation strategy
-    next: { revalidate: 60 }
+    // Respect explicit no-store requests instead of sending conflicting cache directives.
+    next: options.cache === "no-store" ? undefined : { revalidate: 60 }
   });
 
   if (!response.ok) {
-    throw new Error(`API GET Error: ${response.status} ${response.statusText}`);
+    throw new ApiError(response.status, response.statusText);
   }
 
   return response.json();
@@ -101,7 +111,15 @@ export const fetcher = async (url: string) => {
   return res.json();
 };
 
+export interface PublicCommunity {
+  name: string;
+  url: string;
+  description: string | null;
+}
+
 export const facetService = {
+  getApprovedCommunities: () =>
+    fetchApi<PublicCommunity[]>("/communities/approved", { cache: "no-store" }),
   getTopics: async (): Promise<FacetItem[]> => {
     const data = await fetchApi<FacetsResponse>("/topics");
     return data.items;
@@ -130,6 +148,12 @@ export const eventService = {
     return fetchApi<Event[]>("/events/featured");
   },
 
+  // Upcoming + ongoing (no status). Unlike getEvents, keeps the 60s cache so
+  // the server-rendered homepage stays cacheable.
+  getCurrent: async (limit: number): Promise<EventsResponse> => {
+    return fetchApi<EventsResponse>(`/events?limit=${limit}`);
+  },
+
   getThisWeek: async (): Promise<Event[]> => {
     return fetchApi<Event[]>("/events/this-week");
   },
@@ -146,6 +170,13 @@ export const eventService = {
     await fetchApi<void>("/submissions", {
       method: "POST",
       body: JSON.stringify({ event_url: payload.url }),
+    });
+  },
+
+  submitCommunity: async (payload: { name: string; url: string }): Promise<void> => {
+    await fetchApi<void>("/submissions/communities", {
+      method: "POST",
+      body: JSON.stringify({ community_name: payload.name, community_url: payload.url }),
     });
   },
 };

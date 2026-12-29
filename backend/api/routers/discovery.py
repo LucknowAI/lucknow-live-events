@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.core.database import get_db
-from api.schemas.discovery import FacetItem, FacetsListResponse
+from api.schemas.discovery import FacetItem, FacetsListResponse, PublicCommunity
 from api.services import discovery_service
 
 router = APIRouter()
@@ -35,3 +35,8 @@ async def list_localities(
 ):
     rows = await discovery_service.list_localities_with_counts(db, limit=limit)
     return FacetsListResponse(items=[FacetItem(name=n, count=c) for n, c in rows])
+
+
+@router.get("/communities/approved", response_model=list[PublicCommunity])
+async def approved_communities(db: AsyncSession = Depends(get_db)):
+    return await discovery_service.list_approved_communities(db)

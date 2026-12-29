@@ -59,6 +59,42 @@ async def test_fixture_to_event_uses_event_dates(monkeypatch, mode, start):
     )
 
 
+def test_rounds_after_registration_closes_give_the_event_dates():
+    # Shape and dates of competition 1817798: start_date/end_date span
+    # registration; the hackathon and demo day are rounds 4 and 5.
+    raw = fixture("online")
+    raw.update(
+        start_date="2026-11-18T00:00:00+05:30",
+        end_date="2026-12-09T19:00:00+05:30",
+        regnRequirements={"end_regn_dt": "2026-11-27T23:59:44+05:30"},
+        rounds=[
+            {"details": [{"start_date": start, "end_date": end}]}
+            for start, end in [
+                ("2026-11-18T00:00:00+05:30", "2026-11-27T23:59:00+05:30"),
+                ("2026-11-27T00:00:00+05:30", "2026-12-01T23:59:00+05:30"),
+                ("2026-12-08T09:30:00+05:30", "2026-12-09T11:00:00+05:30"),
+                ("2026-12-09T16:00:00+05:30", "2026-12-09T19:00:00+05:30"),
+            ]
+        ],
+    )
+    event = REGISTRY["unstop"].to_event(raw, {})
+    assert event.start_at == datetime(2026, 12, 8, 4, 0, tzinfo=UTC)
+    assert event.end_at == datetime(2026, 12, 9, 13, 30, tzinfo=UTC)
+
+
+def test_rounds_without_end_dates_keep_the_listed_end():
+    raw = fixture("online")
+    raw.update(
+        start_date="2026-11-18T00:00:00+05:30",
+        end_date="2026-12-09T19:00:00+05:30",
+        regnRequirements={"end_regn_dt": "2026-11-27T23:59:44+05:30"},
+        rounds=[{"details": [{"start_date": "2026-12-08T09:30:00+05:30", "end_date": None}]}],
+    )
+    event = REGISTRY["unstop"].to_event(raw, {})
+    assert event.start_at == datetime(2026, 12, 8, 4, 0, tzinfo=UTC)
+    assert event.end_at == datetime(2026, 12, 9, 13, 30, tzinfo=UTC)
+
+
 async def test_pagination_all_types_and_duplicate_ids(monkeypatch):
     # The captured events have ended; drop end_date so the listing keeps them.
     records, calls = [{**fixture(m), "end_date": None} for m in ("offline", "online")], []

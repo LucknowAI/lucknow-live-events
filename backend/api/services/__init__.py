@@ -17,4 +17,3 @@ __all__ = [
     "list_student_friendly",
     "create_submission",
 ]
-

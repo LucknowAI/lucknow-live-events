@@ -10,6 +10,8 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         '/api/',
         '/admin/',
+        // The admin dashboard (#120). No trailing slash, so it also covers /mission-control itself.
+        '/mission-control',
       ],
     },
     sitemap: `${baseUrl}/sitemap.xml`,

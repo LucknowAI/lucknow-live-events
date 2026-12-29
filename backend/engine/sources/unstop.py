@@ -1,7 +1,8 @@
 """Unstop's public opportunity API; config lists opportunity_types to search.
 
 Live listings omit start_date, so fetch_detail fills it from the public detail
-endpoint. Registration dates are never used as event dates. The search also
+endpoint. That start_date is when registration opens, so rounds held after
+registration closes give the event dates when Unstop lists them. The search also
 returns ended opportunities back to 2022; the listing's end_date drops them
 before any detail request.
 """
@@ -94,12 +95,13 @@ class Unstop:
         url = "https://unstop.com/" + raw["public_url"].lstrip("/")
         paid = raw.get("paid", raw.get("isPaid"))
         organisation = (raw.get("organisation") or {}).get("name")
+        start_at, end_at = _event_window(raw)
         return NormalizedEvent(
             external_id=self.external_id(raw),
             title=raw["title"],
             description=html_to_text(raw.get("details")),
-            start_at=raw["start_date"],
-            end_at=raw.get("end_date"),
+            start_at=start_at,
+            end_at=end_at,
             mode="online" if raw["region"] == "online" else "offline",
             venue_name=place.get("address"),
             address=address,
@@ -113,6 +115,36 @@ class Unstop:
             is_free=not paid if isinstance(paid, (bool, int)) and paid in (0, 1) else None,
             source_platform="unstop",
         )
+
+
+def _event_window(raw: dict) -> tuple:
+    # start_date/end_date open at registration. Rounds that start once
+    # registration has closed (the hackathon, the demo day) are the event.
+    # Without such a round nothing better is published, so keep the window.
+    closes = _instant((raw.get("regnRequirements") or {}).get("end_regn_dt"))
+    stages = [
+        (start, _instant(detail.get("end_date")))
+        for round_ in raw.get("rounds") or []
+        for detail in round_.get("details") or []
+        if closes and (start := _instant(detail.get("start_date"))) and start >= closes
+    ]
+    if not stages:
+        return raw["start_date"], raw.get("end_date")
+    start = min(begin for begin, _ in stages)
+    end = max((finish for _, finish in stages if finish), default=None)
+    if end is None or end < start:
+        # Rounds without a usable end: the listing's end still bounds the event.
+        listed = _instant(raw.get("end_date"))
+        end = listed if listed and listed >= start else None
+    return start, end
+
+
+def _instant(value) -> datetime | None:
+    try:
+        moment = datetime.fromisoformat(value)
+    except (TypeError, ValueError):
+        return None
+    return moment if moment.tzinfo else None
 
 
 def _ended_before(item: dict, cutoff: datetime) -> bool:

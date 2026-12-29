@@ -178,6 +178,8 @@ async def test_empty_listing_after_the_last_event_ended_is_a_success(db_session,
         .limit(1)
     )
     assert (latest.status, latest.fetched) == ("success", 0)
+
+
 class _FakeResponse:
     async def aclose(self) -> None:
         return None

@@ -38,7 +38,9 @@ class Event(Base):
             else_="ongoing",
         )
     )
-    timezone: Mapped[str] = mapped_column(String(100), nullable=False, server_default="Asia/Kolkata")
+    timezone: Mapped[str] = mapped_column(
+        String(100), nullable=False, server_default="Asia/Kolkata"
+    )
     city: Mapped[str] = mapped_column(String(100), nullable=False, server_default="Lucknow")
     locality: Mapped[str | None] = mapped_column(String(200))
     venue_name: Mapped[str | None] = mapped_column(String(500))
@@ -71,7 +73,9 @@ class Event(Base):
     is_free: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
     is_featured: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     is_cancelled: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
-    is_student_friendly: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    is_student_friendly: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
     date_tba: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
 
     relevance_score: Mapped[float] = mapped_column(Float, nullable=False, server_default="0.0")
@@ -91,4 +95,3 @@ class Event(Base):
 
 
 Index("idx_events_search", Event.search_vector, postgresql_using="gin")
-

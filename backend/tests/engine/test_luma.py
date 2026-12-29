@@ -80,6 +80,12 @@ def test_host_override_uses_stable_ids(allowed):
     assert isinstance(result, NormalizedEvent) is (allowed == ["usr-z9I3a20Fb1c6VAq"])
 
 
+@pytest.mark.parametrize("name", ["tech", "TECH", "Tech"])
+def test_category_match_ignores_case(name):
+    result = REGISTRY["luma"].to_event(fixture("tech"), {**CONFIG, "categories": [name]})
+    assert isinstance(result, NormalizedEvent)
+
+
 def test_online_and_optional_fields():
     raw = fixture("tech")
     raw["event"].update(

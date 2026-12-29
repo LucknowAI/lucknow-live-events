@@ -82,4 +82,3 @@ async def get_event(slug: str, db: AsyncSession = Depends(get_db)):
 
         raise HTTPException(status_code=404, detail="Event not found")
     return event
-

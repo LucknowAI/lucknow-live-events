@@ -2,7 +2,7 @@
 
 > A community-built aggregator of tech meetups, hackathons, workshops and conferences in **Lucknow, Uttar Pradesh, India**.
 
-> **Rebuild in progress.** The project is being rebuilt from AI-based discovery to small per-platform adapters (Luma, Unstop, GDG/Bevy) that read public event data once a day. No AI is used in the new core flow. Track the work in the [`v1 core flow` milestone](https://github.com/LucknowAI/lucknow-live-events/milestone/).
+> **Rebuild in progress.** The project is being rebuilt from AI-based discovery to small per-platform adapters (Luma, Unstop, GDG/Bevy) that read public event data once a day. No AI is used in the new core flow. Track the work in [open issues](https://github.com/LucknowAI/lucknow-live-events/issues).
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi)](https://fastapi.tiangolo.com)
@@ -11,7 +11,7 @@
 
 Lucknow Tech Events reads public event listings from **configured community/platform sources**, filters and normalizes them, and publishes accepted events through a FastAPI backend and a Next.js frontend. The core ingestion flow is deterministic: it uses platform adapters and Python rules, **not AI-powered discovery or extraction**.
 
-This documentation describes the current `develop` branch and its [v1 core flow](https://github.com/LucknowAI/lucknow-live-events/milestone/1). See [CONTRIBUTING.md](CONTRIBUTING.md) before picking up an issue.
+This documentation describes the current `develop` branch. See [CONTRIBUTING.md](CONTRIBUTING.md) before picking up an issue.
 
 ## How the system works
 
@@ -393,6 +393,12 @@ Use a dedicated `lucknow` user and keep the checkout at
 
 `scripts/seed_sources.py` seeds only these three platforms. A row for any other platform does **not** run until its adapter is implemented and registered. The platform key is significant: for example, a `gdg` source is not automatically treated as `bevy`. A daily cron run is independent of any historical `crawl_interval_hours` metadata on a source row.
 
+### Handling submitted event links
+
+Open **Mission Control → Review → Event Link Review**. **Already listed** links to a matching public event; check it and use **Mark reviewed** to close the submission if appropriate. For an unmatched Luma, Unstop or Bevy link, check the enabled sources or configure one under **Sources → Add Source**, using the [supported platform settings](#supported-platforms). Adding a source does not import the submitted link or guarantee that event will be listed.
+
+On the next scheduled run, the engine checks enabled sources and publishes eligible events under the existing rules. For unsupported or unsuitable links, use **Mark reviewed** or **Reject** as appropriate. These actions record the decision; neither publishes an event or starts an import, and unsupported links cannot be published through this queue.
+
 ### Add a source (DB row)
 
 You do not need to change engine code to track another community on an already-supported platform. Insert an enabled row in the `sources` table, with a registered `platform`, matching `base_url` and the adapter-specific `config_json`. For example, connect to your **development** database:
@@ -476,8 +482,8 @@ The initial source list is not the canonical registry of supported platforms. Ch
 
 `https://dev.lucknow-live-events.pred8ar.in` runs API + web in Docker on the VPS, with its own
 database `lucknow_events_dev` in the server's existing PostgreSQL. Alembic
-runs on every API start. CI (`.github/workflows/ci.yml`) tests PRs and pushes;
-**Actions → Deploy dev → Run workflow** deploys `main` (or any ref).
+runs on every API start. CI (`.github/workflows/ci.yml`) tests PRs and pushes.
+Every push to `develop` deploys automatically once CI passes.
 
 One-time server setup:
 
@@ -491,7 +497,7 @@ One-time server setup:
 4. nginx: copy `deploy/nginx/dev.lucknow-live-events.pred8ar.in.conf` to
    `/etc/nginx/sites-available/`, symlink into `sites-enabled`, then
    `sudo nginx -t && sudo systemctl reload nginx && sudo certbot --nginx -d dev.lucknow-live-events.pred8ar.in`.
-5. GitHub → Settings → Environments → `dev` → secrets: `DEV_SSH_HOST`,
+5. GitHub → Settings → Secrets and variables → Actions → repository secrets: `DEV_SSH_HOST`,
    `DEV_SSH_USER` (must run docker + own `/opt/lucknow-dev`), `DEV_SSH_KEY`
    (private deploy key; add its public half to the server's `authorized_keys`),
    `DEV_SSH_KNOWN_HOSTS` (output of `ssh-keyscan <host>`).

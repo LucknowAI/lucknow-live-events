@@ -169,6 +169,7 @@ export function EventsTab() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<AdminEvent | null>(null);
   const [actionId, setActionId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async (pg = 1, query = "") => {
     setLoading(true);
@@ -190,16 +191,29 @@ export function EventsTab() {
   async function handleDelete(id: string) {
     if (!confirm("Permanently delete this event?")) return;
     setActionId(id);
-    await adminService.deleteEvent(id).catch(() => null);
-    setEvents((ev) => ev.filter((e) => e.id !== id));
-    setActionId(null);
+    setActionError(null);
+    try {
+      await adminService.deleteEvent(id);
+      setEvents((ev) => ev.filter((e) => e.id !== id));
+      setTotal((t) => Math.max(0, t - 1));
+    } catch {
+      setActionError("Could not delete this event. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   async function handleFeature(ev: AdminEvent) {
     setActionId(ev.id);
-    const updated = await adminService.featureEvent(ev.id, !ev.is_featured).catch(() => null);
-    if (updated) setEvents((list) => list.map((e) => e.id === ev.id ? { ...e, is_featured: !e.is_featured } : e));
-    setActionId(null);
+    setActionError(null);
+    try {
+      const updated = await adminService.featureEvent(ev.id, !ev.is_featured);
+      setEvents((list) => list.map((e) => e.id === ev.id ? { ...e, is_featured: updated.is_featured } : e));
+    } catch {
+      setActionError("Could not update this event. Please try again.");
+    } finally {
+      setActionId(null);
+    }
   }
 
   return (
@@ -219,6 +233,12 @@ export function EventsTab() {
           Search
         </button>
       </div>
+
+      {actionError && (
+        <div role="alert" className="mb-4 rounded-xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+          {actionError}
+        </div>
+      )}
 
       <div className="text-xs text-muted-foreground mb-3 font-semibold">{total} events total</div>
 

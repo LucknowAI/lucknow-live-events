@@ -1,20 +1,41 @@
 name: Deploy dev
-# Manual: Actions tab -> "Deploy dev" -> Run workflow (pick a branch/tag, default main).
+# Called by CI after every push to develop, once the checks pass. If the newest develop
+# commit fails CI, nothing deploys until a fix lands.
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       ref:
-        description: Git ref to deploy
-        default: main
-
-concurrency: deploy-dev
+        type: string
+        required: true
+    secrets:
+      DEV_SSH_KEY: { required: true }
+      DEV_SSH_HOST: { required: true }
+      DEV_SSH_USER: { required: true }
+      DEV_SSH_KNOWN_HOSTS: { required: true }
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment: dev
+    # One deploy at a time. A newer one waits for the running one; if a third arrives,
+    # the waiting one is cancelled (the newer commit includes it).
+    concurrency: deploy-dev
     steps:
+      # If develop has moved on while this run waited, skip it.
+      # The newer commit includes this one, and its own run deploys it.
+      - name: Check this is still the latest develop
+        id: latest
+        env:
+          REF: ${{ inputs.ref }}
+        run: |
+          tip=$(git ls-remote "https://github.com/${{ github.repository }}" refs/heads/develop | cut -f1)
+          [ -n "$tip" ] || { echo "Could not read develop's latest commit."; exit 1; }
+          if [ "$tip" != "$REF" ]; then
+            echo "develop is now at $tip; skipping $REF."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Deploy over SSH
+        if: steps.latest.outputs.skip != 'true'
         env:
           SSH_KEY: ${{ secrets.DEV_SSH_KEY }}
           SSH_HOST: ${{ secrets.DEV_SSH_HOST }}
@@ -22,9 +43,12 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.DEV_SSH_KNOWN_HOSTS }}
           REF: ${{ inputs.ref }}
         run: |
+          # The ref ends up in a remote shell command, so allow only plain ref characters.
+          case "$REF" in ''|-*|*[!A-Za-z0-9._/-]*) echo "Invalid ref: $REF"; exit 1;; esac
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/id; chmod 600 ~/.ssh/id
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/id "$SSH_USER@$SSH_HOST" "/opt/lucknow-dev/deploy/deploy-dev.sh '$REF'"
       - name: Smoke test
+        if: steps.latest.outputs.skip != 'true'
         run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors https://dev.lucknow-live-events.pred8ar.in/health

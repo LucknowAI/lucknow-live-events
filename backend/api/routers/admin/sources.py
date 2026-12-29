@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,14 +23,21 @@ async def list_sources(admin: Admin, db: AsyncSession = Depends(get_db)):
 
 @router.post("", response_model=SourceOut, status_code=status.HTTP_201_CREATED)
 async def create_source(payload: SourceCreate, admin: Admin, db: AsyncSession = Depends(get_db)):
+    if problem := admin_service.source_config_problem(payload.platform, payload.config_json):
+        raise HTTPException(status_code=422, detail=problem)
     return await admin_service.create_source(db, payload.model_dump())
 
 
 @router.patch("/{source_id}", response_model=SourceOut)
-async def patch_source(source_id: str, payload: SourcePatch, admin: Admin, db: AsyncSession = Depends(get_db)):
-    updated = await admin_service.patch_source(
-        db, source_id, {k: v for k, v in payload.model_dump().items() if v is not None}
-    )
+async def patch_source(
+    source_id: UUID, payload: SourcePatch, admin: Admin, db: AsyncSession = Depends(get_db)
+):
+    try:
+        updated = await admin_service.patch_source(
+            db, source_id, {k: v for k, v in payload.model_dump().items() if v is not None}
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
     if updated is None:
         raise HTTPException(status_code=404, detail="Source not found")
     return updated
@@ -37,14 +45,16 @@ async def patch_source(source_id: str, payload: SourcePatch, admin: Admin, db: A
 
 @router.post("/{source_id}/status", response_model=SourceOut)
 async def set_source_status(
-    source_id: str,
+    source_id: UUID,
     payload: SourceStatusUpdate,
     admin: Admin,
     db: AsyncSession = Depends(get_db),
 ):
     """Set source status: active | whitelisted | blacklisted."""
     if payload.status not in ("active", "whitelisted", "blacklisted"):
-        raise HTTPException(status_code=422, detail="Status must be one of: active, whitelisted, blacklisted")
+        raise HTTPException(
+            status_code=422, detail="Status must be one of: active, whitelisted, blacklisted"
+        )
     updated = await admin_service.set_source_status(db, source_id, payload.status)
     if updated is None:
         raise HTTPException(status_code=404, detail="Source not found")
@@ -52,8 +62,7 @@ async def set_source_status(
 
 
 @router.delete("/{source_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_source(source_id: str, admin: Admin, db: AsyncSession = Depends(get_db)):
+async def delete_source(source_id: UUID, admin: Admin, db: AsyncSession = Depends(get_db)):
     deleted = await admin_service.delete_source(db, source_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Source not found")
-

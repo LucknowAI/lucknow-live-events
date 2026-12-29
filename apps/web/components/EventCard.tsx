@@ -2,18 +2,15 @@ import type { Event } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { ArrowUpRight, MapPin, Calendar } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 const topicLabel = (t: unknown): string =>
   typeof t === "string" ? t : (t as any)?.name ?? String(t);
 
 export function EventCard({ event, isPast = event.status === "past" }: { event: Event; isPast?: boolean }) {
-  const targetUrl = event.registration_url || event.canonical_url;
-
   return (
-    <a
-      href={targetUrl}
-      target="_blank"
-      rel="noopener noreferrer"
+    <Link
+      href={`/events/${event.slug}`}
       className={`flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-all group h-full ${
         isPast
           ? "opacity-55 grayscale-[60%] cursor-default hover:opacity-65"
@@ -117,6 +114,6 @@ export function EventCard({ event, isPast = event.status === "past" }: { event: 
           )}
         </div>
       </div>
-    </a>
+    </Link>
   );
 }

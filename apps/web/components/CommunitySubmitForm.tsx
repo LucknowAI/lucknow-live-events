@@ -2,24 +2,38 @@
 
 import { useState } from "react";
 import { PlusCircle, Info, Send } from "lucide-react";
+import { ApiError, eventService } from "@/lib/api";
 
 export function CommunitySubmitForm() {
   const [toast, setToast] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [link, setLink] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const showToast = (message: string) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !link) return;
-    
-    // Simulating sending to moderation
-    setToast("Sent to moderation!");
-    setName("");
-    setLink("");
-    
-    setTimeout(() => {
-      setToast(null);
-    }, 3000);
+    if (!name || !link || submitting) return;
+
+    setSubmitting(true);
+    try {
+      await eventService.submitCommunity({ name, url: link });
+      showToast("Sent to moderation!");
+      setName("");
+      setLink("");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429) {
+        showToast("You're submitting too quickly! Please wait a while before trying again.");
+      } else {
+        showToast("Could not submit this community. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -29,7 +43,8 @@ export function CommunitySubmitForm() {
         <h2 className="text-xl font-bold">Did we miss a community?</h2>
       </div>
       <p className="text-sm text-muted-foreground mb-6">
-        Add it here! Your submission will be sent to moderation and added to the directory upon approval.
+        Submit a community for review. Approved groups appear in the directory, even without events.
+        Groups already listed appear only once.
       </p>
       
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-4">
@@ -46,6 +61,8 @@ export function CommunitySubmitForm() {
         <div className="flex-1">
           <input
             type="url"
+            pattern="[Hh][Tt][Tt][Pp][Ss]?://.+"
+            title="Enter a link starting with http:// or https://"
             placeholder="Community Link"
             value={link}
             onChange={(e) => setLink(e.target.value)}
@@ -55,9 +72,10 @@ export function CommunitySubmitForm() {
         </div>
         <button
           type="submit"
-          className="h-10 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-bold shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-2"
+          disabled={submitting}
+          className="h-10 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-bold shadow-md hover:bg-primary/90 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          <Send className="w-4 h-4" /> Submit
+          <Send className="w-4 h-4" /> {submitting ? "Submitting..." : "Submit"}
         </button>
       </form>
 

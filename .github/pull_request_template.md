@@ -24,8 +24,8 @@ Closes #
 ## Checklist
 
 - [ ] The base branch is `develop`
-- [ ] This PR solves one issue, and I was assigned to it
+- [ ] This PR solves one issue, and I commented on that issue to claim it before starting
 - [ ] Commit messages and the PR title follow [Conventional Commits](https://www.conventionalcommits.org/)
-- [ ] Checks pass locally (`ruff check`, `ruff format --check`, `pytest` / `pnpm lint`, `pnpm build`)
-- [ ] New or changed behaviour is covered by tests (adapters include a fixture)
-- [ ] No secrets, `.env` files or API keys are committed
+- [ ] The checks in CONTRIBUTING.md pass locally (backend: `ruff check`, `ruff format --check`, `pytest`; frontend: `pnpm lint`, `pnpm build`)
+- [ ] Backend or engine changes are covered by tests (new adapters include a fixture)
+- [ ] I have reviewed my own code and take full ownership of it

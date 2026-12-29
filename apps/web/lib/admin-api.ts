@@ -25,6 +25,11 @@ adminApi.interceptors.request.use((config) => {
   return config;
 });
 
+function isDeleteSuccess(status: number): boolean {
+  // A 404 means the row was already deleted in another tab or by another admin.
+  return (status >= 200 && status < 300) || status === 404;
+}
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface AdminSource {
@@ -102,6 +107,13 @@ export interface StatsOut {
   sources_blacklisted: number;
 }
 
+export interface EventSubmission {
+  id: string;
+  event_url: string | null;
+  created_at: string;
+  matching_event_slug?: string | null;
+}
+
 export interface CommunitySubmission {
   id: string;
   community_name: string | null;
@@ -132,7 +144,9 @@ export const adminService = {
     const { data } = await adminApi.get<AdminSource[]>("/admin/sources");
     return data;
   },
-  createSource: async (payload: Partial<AdminSource> & { base_url: string; name: string }): Promise<AdminSource> => {
+  createSource: async (
+    payload: Partial<AdminSource> & { base_url: string; name: string; config_json?: Record<string, unknown> },
+  ): Promise<AdminSource> => {
     const { data } = await adminApi.post<AdminSource>("/admin/sources", payload);
     return data;
   },
@@ -145,7 +159,7 @@ export const adminService = {
     return data;
   },
   deleteSource: async (id: string): Promise<void> => {
-    await adminApi.delete(`/admin/sources/${id}`);
+    await adminApi.delete(`/admin/sources/${id}`, { validateStatus: isDeleteSuccess });
   },
 
   // Events
@@ -170,7 +184,21 @@ export const adminService = {
     return data;
   },
   deleteEvent: async (id: string): Promise<void> => {
-    await adminApi.delete(`/admin/events/${id}`);
+    await adminApi.delete(`/admin/events/${id}`, { validateStatus: isDeleteSuccess });
+  },
+
+  // Moderation — event submissions
+  listEventSubmissions: async (): Promise<EventSubmission[]> => {
+    const { data } = await adminApi.get<EventSubmission[]>("/admin/moderation/submissions");
+    return data;
+  },
+  reviewEventSubmission: async (id: string): Promise<Record<string, unknown>> => {
+    const { data } = await adminApi.post<Record<string, unknown>>(`/admin/moderation/submissions/${id}/review`);
+    return data;
+  },
+  rejectEventSubmission: async (id: string): Promise<Record<string, unknown>> => {
+    const { data } = await adminApi.post<Record<string, unknown>>(`/admin/moderation/submissions/${id}/reject`);
+    return data;
   },
 
   // Moderation — community submissions

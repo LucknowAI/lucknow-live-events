@@ -12,4 +12,3 @@ router.include_router(feeds_router, prefix="/feeds", tags=["feeds"])
 router.include_router(submissions_router, prefix="/submissions", tags=["submissions"])
 router.include_router(discovery_router, tags=["discovery"])
 router.include_router(admin_router, prefix="/admin", tags=["admin"])
-

@@ -49,7 +49,9 @@ async def list_events(
 ) -> tuple[list[Event], int]:
     # MVP implementation: basic filters + ordering. Full-text search wiring comes later.
     stmt = select(Event).where(public_filter())
-    stmt = stmt.where(Event.status == status if status else Event.status.in_(["upcoming", "ongoing"]))
+    stmt = stmt.where(
+        Event.status == status if status else Event.status.in_(["upcoming", "ongoing"])
+    )
     if status == "past" and past_days is not None:
         stmt = stmt.where(
             func.coalesce(Event.end_at, Event.start_at + timedelta(days=1))
@@ -57,9 +59,13 @@ async def list_events(
         )
 
     if start_date is not None:
-        stmt = stmt.where(Event.start_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc))
+        stmt = stmt.where(
+            Event.start_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
+        )
     if end_date is not None:
-        stmt = stmt.where(Event.start_at <= datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc))
+        stmt = stmt.where(
+            Event.start_at <= datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc)
+        )
     if mode:
         stmt = stmt.where(Event.mode == mode)
     if event_type:
@@ -92,9 +98,12 @@ async def list_events(
     # Real-dated events first: latest end for past events, earliest start otherwise.
     order = (
         func.coalesce(Event.end_at, Event.start_at + timedelta(days=1)).desc()
-        if status == "past" else Event.start_at.asc()
+        if status == "past"
+        else Event.start_at.asc()
     )
-    stmt = stmt.order_by(Event.date_tba.asc(), order, Event.id).offset((page - 1) * limit).limit(limit)
+    stmt = (
+        stmt.order_by(Event.date_tba.asc(), order, Event.id).offset((page - 1) * limit).limit(limit)
+    )
     items = (await db.execute(stmt)).scalars().all()
     return items, int(total)
 
@@ -113,7 +122,9 @@ async def list_featured(db: AsyncSession, max_items: int = 5) -> list[Event]:
     return (await db.execute(stmt)).scalars().all()
 
 
-async def list_calendar_events(db: AsyncSession, start_date: date | None = None, end_date: date | None = None) -> list[Event]:
+async def list_calendar_events(
+    db: AsyncSession, start_date: date | None = None, end_date: date | None = None
+) -> list[Event]:
     """Return events for the calendar view — excludes date_tba events."""
     now = _utc_now()
     stmt = select(Event).where(
@@ -122,9 +133,13 @@ async def list_calendar_events(db: AsyncSession, start_date: date | None = None,
         & (Event.start_at >= now)
     )
     if start_date is not None:
-        stmt = stmt.where(Event.start_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc))
+        stmt = stmt.where(
+            Event.start_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
+        )
     if end_date is not None:
-        stmt = stmt.where(Event.start_at <= datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc))
+        stmt = stmt.where(
+            Event.start_at <= datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc)
+        )
     stmt = stmt.order_by(Event.start_at.asc())
     return (await db.execute(stmt)).scalars().all()
 
@@ -133,7 +148,9 @@ async def list_this_week(db: AsyncSession) -> list[Event]:
     now = _utc_now()
     stmt = (
         select(Event)
-        .where(public_filter() & (Event.start_at >= now) & (Event.start_at <= now + timedelta(days=7)))
+        .where(
+            public_filter() & (Event.start_at >= now) & (Event.start_at <= now + timedelta(days=7))
+        )
         .order_by(Event.start_at.asc())
     )
     return (await db.execute(stmt)).scalars().all()

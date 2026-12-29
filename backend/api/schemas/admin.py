@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, field_validator
 # The DB uses UUID(as_uuid=True), so ORM objects return Python uuid.UUID.
 # Pydantic schemas declare id: str, so we need a validator to convert.
 
+
 def _coerce_uuid(v: Any) -> str:
     if isinstance(v, UUID):
         return str(v)
@@ -18,6 +19,7 @@ def _coerce_uuid(v: Any) -> str:
 
 
 # ─── Auth ─────────────────────────────────────────────────────────────────────
+
 
 class LoginRequest(BaseModel):
     email: str
@@ -30,6 +32,7 @@ class TokenResponse(BaseModel):
 
 
 # ─── Sources ──────────────────────────────────────────────────────────────────
+
 
 class SourceOut(BaseModel):
     id: str
@@ -79,6 +82,14 @@ class SourceStatusUpdate(BaseModel):
 
 # ─── Events (admin) ───────────────────────────────────────────────────────────
 
+
+class EventSubmissionOut(BaseModel):
+    id: str
+    event_url: str | None
+    created_at: datetime
+    matching_event_slug: str | None
+
+
 class AdminEventOut(BaseModel):
     id: str
     slug: str
@@ -121,6 +132,7 @@ class AdminEventListResponse(BaseModel):
 
 class EventUpdate(BaseModel):
     """Admin-only full event update."""
+
     title: str | None = None
     description: str | None = None
     short_description: str | None = None
@@ -145,6 +157,7 @@ class EventUpdate(BaseModel):
 
 
 # ─── Stats ────────────────────────────────────────────────────────────────────
+
 
 class StatsOut(BaseModel):
     events_total: int

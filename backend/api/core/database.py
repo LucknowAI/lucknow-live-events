@@ -19,8 +19,7 @@ def _make_engine():
     # the behaviour is consistent across all SQLAlchemy / asyncpg versions.
     if "sslmode" in url:
         url = (
-            url
-            .replace("?sslmode=require", "")
+            url.replace("?sslmode=require", "")
             .replace("&sslmode=require", "")
             .replace("?sslmode=verify-full", "")
             .replace("&sslmode=verify-full", "")
