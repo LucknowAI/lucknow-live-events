@@ -90,7 +90,9 @@ export default async function CalendarPage() {
           <CalendarDays className="w-16 h-16 text-muted mb-6" />
           <h3 className="text-2xl font-extrabold mb-3">Timeline Empty</h3>
           <p className="text-muted-foreground mb-8 max-w-sm">
-            There are no upcoming events scheduled at this moment. 
+            {res.items.some((event) => event.date_tba && event.status === "upcoming")
+              ? "No upcoming events have confirmed dates yet."
+              : "There are no upcoming events scheduled at this moment."}
           </p>
           <Link
             href="/submit"
