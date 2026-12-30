@@ -188,3 +188,13 @@ async def test_inflight_read_cannot_restore_invalidated_directory(monkeypatch):
 async def test_malformed_community_id_is_rejected(client: AsyncClient, as_admin, decision):
     response = await client.post(f"/api/v1/admin/moderation/communities/not-a-uuid/{decision}")
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("bad_status", ["invalid", "queued", ""])
+async def test_invalid_community_status_filter_is_rejected(
+    client: AsyncClient, as_admin, bad_status
+):
+    response = await client.get(
+        "/api/v1/admin/moderation/communities", params={"status": bad_status}
+    )
+    assert response.status_code == 422

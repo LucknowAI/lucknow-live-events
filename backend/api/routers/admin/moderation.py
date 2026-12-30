@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -77,7 +77,7 @@ class CommunitySubmissionCreate(BaseModel):
 @router.get("/communities", response_model=list[CommunitySubmissionOut])
 async def list_community_submissions(
     admin: Admin,
-    status: str = "pending",
+    status: Literal["pending", "approved", "rejected"] = "pending",
     db: AsyncSession = Depends(get_db),
 ):
     """List community link submissions pending admin review."""
