@@ -1,4 +1,4 @@
-"""Unit tests for asyncpg `sslmode` URL parsing in `api.core.database`."""
+"""Unit tests for asyncpg `sslmode` and `channel_binding` URL parsing in `api.core.database`."""
 
 import ssl
 
@@ -17,7 +17,12 @@ from api.core.database import _prepare_engine_url
         ),
         (
             "postgresql+asyncpg://u:p@host/db?sslmode=require&channel_binding=require",
-            {"channel_binding": "require"},
+            {},
+            True,
+        ),
+        (
+            "postgresql+asyncpg://u:p@host/db?sslmode=require&channel_binding=require&application_name=api",
+            {"application_name": "api"},
             True,
         ),
         (
@@ -37,7 +42,12 @@ from api.core.database import _prepare_engine_url
         ),
         (
             "postgresql+asyncpg://u:p@host/db?sslmode=disable&channel_binding=prefer",
-            {"channel_binding": "prefer"},
+            {},
+            False,
+        ),
+        (
+            "postgresql+asyncpg://u:p@host/db?channel_binding=require",
+            {},
             False,
         ),
         (
@@ -48,11 +58,13 @@ from api.core.database import _prepare_engine_url
     ],
     ids=[
         "require-only",
-        "require-before-other-param",
+        "require-and-channel-binding-both-removed",
+        "preserves-unrelated-param-after-removed-params",
         "verify-full-after-other-param",
         "verify-ca",
         "disable-only",
-        "disable-preserves-other-param",
+        "disable-and-channel-binding-both-removed",
+        "channel-binding-only-removed",
         "substring-not-query-param",
     ],
 )
@@ -71,5 +83,11 @@ def test_prepare_engine_url_keeps_valid_query_separator():
         "postgresql+asyncpg://u:p@host/db?sslmode=require&channel_binding=require"
     )
     rendered = url.render_as_string(hide_password=True)
-    assert rendered == "postgresql+asyncpg://u:***@host/db?channel_binding=require"
+    assert rendered == "postgresql+asyncpg://u:***@host/db"
     assert isinstance(connect_args.get("ssl"), ssl.SSLContext)
+
+
+@pytest.mark.parametrize("bad_mode", ["requir", "prefer", "allow"])
+def test_prepare_engine_url_rejects_unknown_sslmode(bad_mode):
+    with pytest.raises(ValueError, match="Unsupported sslmode"):
+        _prepare_engine_url(f"postgresql+asyncpg://u:p@host/db?sslmode={bad_mode}")

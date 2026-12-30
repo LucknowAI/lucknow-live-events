@@ -11,10 +11,11 @@ from sqlalchemy.pool import NullPool
 from api.core.config import settings
 
 _SSL_REQUIRED_MODES = frozenset({"require", "verify-ca", "verify-full"})
+_SSL_SUPPORTED_MODES = _SSL_REQUIRED_MODES | {"disable"}
 
 
 def _prepare_engine_url(raw_url: str) -> tuple[URL, dict]:
-    """Strip psycopg2-style `sslmode` query params and map TLS modes for asyncpg."""
+    """Strip psycopg2-only TLS query params and map `sslmode` for asyncpg."""
     url = make_url(raw_url)
     connect_args: dict = {}
 
@@ -22,9 +23,14 @@ def _prepare_engine_url(raw_url: str) -> tuple[URL, dict]:
         sslmode = url.query["sslmode"]
         if isinstance(sslmode, tuple):
             sslmode = sslmode[-1]
-        url = url.difference_update_query(["sslmode"])
+        if sslmode not in _SSL_SUPPORTED_MODES:
+            raise ValueError(f"Unsupported sslmode: {sslmode!r}")
         if sslmode in _SSL_REQUIRED_MODES:
             connect_args["ssl"] = ssl.create_default_context()
+
+    # asyncpg rejects both `sslmode` and `channel_binding` as connection kwargs.
+    if "sslmode" in url.query or "channel_binding" in url.query:
+        url = url.difference_update_query(["sslmode", "channel_binding"])
 
     return url, connect_args
 
