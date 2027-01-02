@@ -1,17 +1,17 @@
-# Lucknow Tech Events
+# UP Live Events
 
-> A community-built aggregator of tech meetups, hackathons, workshops and conferences in **Lucknow, Uttar Pradesh, India**.
+> A community-built site that lists tech and startup events across **Uttar Pradesh, India**: meetups, hackathons, workshops, conferences and more.
 
-> **Rebuild in progress.** The project is being rebuilt from AI-based discovery to small per-platform adapters (Luma, Unstop, GDG/Bevy) that read public event data once a day. No AI is used in the new core flow. Track the work in [open issues](https://github.com/LucknowAI/lucknow-live-events/issues).
+> **Growing from Lucknow to all of Uttar Pradesh.** Today's code covers Lucknow, and the site still carries its old name. The [product spec](docs/product-spec.md) says what we are building next, and the [architecture](docs/architecture.md) says how. Track the work in [open issues](https://github.com/LucknowAI/lucknow-live-events/issues).
 
 [![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688?logo=fastapi)](https://fastapi.tiangolo.com)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python)](https://python.org)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791?logo=postgresql)](https://postgresql.org)
 
-Lucknow Tech Events reads public event listings from **configured community/platform sources**, filters and normalizes them, and publishes accepted events through a FastAPI backend and a Next.js frontend. The core ingestion flow is deterministic: it uses platform adapters and Python rules, **not AI-powered discovery or extraction**.
+UP Live Events reads public event listings from **configured community/platform sources**, filters and normalizes them, and publishes accepted events through a FastAPI backend and a Next.js frontend. The core ingestion flow is deterministic: it uses platform adapters and Python rules, **not AI-powered discovery or extraction**.
 
-This documentation describes the current `develop` branch. See [CONTRIBUTING.md](CONTRIBUTING.md) before picking up an issue.
+This documentation describes the current `develop` branch. See [CONTRIBUTING.md](CONTRIBUTING.md) before picking up an issue, and [AGENTS.md](AGENTS.md) if you use a coding agent.
 
 ## How the system works
 
@@ -173,7 +173,7 @@ export TEST_DATABASE_URL='postgresql+asyncpg://user:YOUR_LOCAL_PASSWORD@localhos
 make test
 ~~~
 
-`make test` runs `uv run --frozen pytest` from `backend/` and expects `TEST_DATABASE_URL` to use `postgresql+asyncpg` and a database name ending in `_test`. Alembic initializes the test schema and tests roll back their transactions. Pass extra arguments with `make test TEST_ARGS='-v'`. For formatting and lint checks, run `cd backend && uvx ruff check .` and `uvx ruff format --check .`.
+`make test` runs `uv run --frozen pytest` from `backend/` and expects `TEST_DATABASE_URL` to use `postgresql+asyncpg` and a database name ending in `_test`. Alembic initializes the test schema and tests roll back their transactions. Pass extra arguments with `make test TEST_ARGS='-v'`. For formatting and lint checks, see [Running checks](CONTRIBUTING.md#running-checks).
 
 ---
 
@@ -456,7 +456,7 @@ Runs record success or failure in `ingest_runs`. A source that fails does not ma
 
 Bug fixes, documentation improvements and new platform adapters are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the full contribution guidelines.
 
-1. **Choose an issue.** Find an unassigned [open issue](https://github.com/LucknowAI/lucknow-live-events/issues), or open one describing your proposed change. Comment to request it and wait for a maintainer to assign you before starting.
+1. **Choose an issue.** Find an [open issue](https://github.com/LucknowAI/lucknow-live-events/issues) that a maintainer opened or labelled [`confirmed`](https://github.com/LucknowAI/lucknow-live-events/labels/confirmed), and that nobody has claimed. Comment on it and start. You don't need to be assigned. If you open an issue yourself, wait until a maintainer confirms it.
 2. **Fork and branch from `develop`.** Replace `YOUR_USERNAME` with your GitHub username and choose a descriptive `docs/`, `feat/` or `fix/` branch name:
 
    ~~~bash
@@ -468,9 +468,9 @@ Bug fixes, documentation improvements and new platform adapters are welcome. Rea
    ~~~
 
 3. **Set up and make a focused change.** Follow [Local development](#local-development) and address one issue per PR. Include regression coverage; adapter changes need recorded fixtures and offline tests. Never commit secrets or private environment files.
-4. **Run the relevant checks.** For backend changes, run `cd backend && uvx ruff check . && uvx ruff format --check .`, then follow [Backend tests](#backend-tests) to run tests with a dedicated test database. For frontend changes, run `cd apps/web && pnpm install && pnpm lint && pnpm format && pnpm build` from the repository root.
+4. **Run the relevant checks.** They are listed under [Running checks](CONTRIBUTING.md#running-checks). [Backend tests](#backend-tests) explains how to set up the test database.
 5. **Commit and push to your fork.** Use [Conventional Commits](CONTRIBUTING.md#commit-messages), then push your branch, for example: `git push -u origin feat/your-change`.
-6. **Open a PR against `LucknowAI/lucknow-live-events:develop`.** Fill in the [PR template](.github/pull_request_template.md), describe what changed and how you verified it, and link the assigned issue with `Closes #<number>`. Respond to review feedback on the same branch.
+6. **Open a PR against `LucknowAI/lucknow-live-events:develop`.** Fill in every item of the [PR template](.github/pull_request_template.md), describe what changed and how you verified it, and link the issue with `Closes #<number>`. Respond to review feedback on the same branch.
 
 The initial source list is not the canonical registry of supported platforms. Check [`backend/engine/sources/__init__.py`](backend/engine/sources/__init__.py) when documenting or using the engine.
 
