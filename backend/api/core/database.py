@@ -4,28 +4,42 @@ import os
 import ssl
 from collections.abc import AsyncGenerator
 
+from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from api.core.config import settings
 
+_SSL_REQUIRED_MODES = frozenset({"require", "verify-ca", "verify-full"})
+_SSL_SUPPORTED_MODES = _SSL_REQUIRED_MODES | {"disable"}
 
-def _make_engine():
-    url = settings.DATABASE_URL
+
+def _prepare_engine_url(raw_url: str) -> tuple[URL, dict]:
+    """Strip psycopg2-only TLS query params and map `sslmode` for asyncpg."""
+    url = make_url(raw_url)
     connect_args: dict = {}
 
-    # asyncpg does not reliably parse `sslmode=require` as a URL query param
+    if "sslmode" in url.query:
+        sslmode = url.query["sslmode"]
+        if isinstance(sslmode, tuple):
+            sslmode = sslmode[-1]
+        if sslmode not in _SSL_SUPPORTED_MODES:
+            raise ValueError(f"Unsupported sslmode: {sslmode!r}")
+        if sslmode in _SSL_REQUIRED_MODES:
+            connect_args["ssl"] = ssl.create_default_context()
+
+    # asyncpg rejects both `sslmode` and `channel_binding` as connection kwargs.
+    if "sslmode" in url.query or "channel_binding" in url.query:
+        url = url.difference_update_query(["sslmode", "channel_binding"])
+
+    return url, connect_args
+
+
+def _make_engine():
+    # asyncpg does not reliably parse `sslmode` as a URL query param
     # (that's a psycopg2 convention). Strip it and pass an explicit SSLContext so
     # the behaviour is consistent across all SQLAlchemy / asyncpg versions.
-    if "sslmode" in url:
-        url = (
-            url.replace("?sslmode=require", "")
-            .replace("&sslmode=require", "")
-            .replace("?sslmode=verify-full", "")
-            .replace("&sslmode=verify-full", "")
-        )
-        ctx = ssl.create_default_context()
-        connect_args["ssl"] = ctx
+    url, connect_args = _prepare_engine_url(settings.DATABASE_URL)
 
     # Use NullPool on every cloud environment (Render, Vercel, Cloud Run).
     # Local Docker dev sets DOCKER_ENV=1, which enables the default pool
