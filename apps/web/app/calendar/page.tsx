@@ -59,9 +59,9 @@ function isUpcoming(isoString: string): boolean {
 
 export default async function CalendarPage() {
   await connection(); // per request, so a build never needs the API
-  // Fetch more events and filter to upcoming ones only on the calendar
+  // Date TBA events can have a placeholder start time.
   const res = await eventService.getEvents({ limit: 200, page: 1 });
-  const events = res.items.filter((e) => isUpcoming(e.start_at));
+  const events = res.items.filter((e) => !e.date_tba && isUpcoming(e.start_at));
   // Sort by start date ascending
   events.sort((a, b) => new Date(a.start_at).getTime() - new Date(b.start_at).getTime());
 
@@ -90,7 +90,9 @@ export default async function CalendarPage() {
           <CalendarDays className="w-16 h-16 text-muted mb-6" />
           <h3 className="text-2xl font-extrabold mb-3">Timeline Empty</h3>
           <p className="text-muted-foreground mb-8 max-w-sm">
-            There are no upcoming events scheduled at this moment. 
+            {res.items.some((event) => event.date_tba && event.status === "upcoming")
+              ? "No upcoming events have confirmed dates yet."
+              : "There are no upcoming events scheduled at this moment."}
           </p>
           <Link
             href="/submit"
