@@ -7,7 +7,7 @@ import { buildEventsHref, eventStatusFromSearchParams, searchParamsToEventQuery 
 import { ChevronLeft, ChevronRight, Loader2, Search, SlidersHorizontal, ChevronDown, MapPin, Users, Tag, MonitorPlay } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import useSWR from "swr";
 
 const emptyResponse: EventsResponse = { items: [], total: 0, page: 1, limit: 20 };
@@ -26,6 +26,8 @@ async function fetchEvents(qs: string): Promise<EventsResponse> {
 export function EventsExplorer() {
   const searchParams = useSearchParams();
   const queryKey = searchParams.toString();
+  const submittedSearch = searchParams.get("q") ?? "";
+  const searchInput = useRef<HTMLInputElement>(null);
   const status = eventStatusFromSearchParams(searchParams);
   const view = views.find((item) => item.status === status) ?? views[0];
 
@@ -71,9 +73,13 @@ export function EventsExplorer() {
     [],
   );
 
-  const clearFilters = () => replaceQuery((sp) => {
-    Array.from(sp.keys()).forEach((key) => { if (key !== "status") sp.delete(key); });
-  });
+  const clearFilters = () => {
+    // A draft can exist even when there is no submitted query to remove.
+    if (searchInput.current) searchInput.current.value = "";
+    replaceQuery((sp) => {
+      Array.from(sp.keys()).forEach((key) => { if (key !== "status") sp.delete(key); });
+    });
+  };
 
   const applySearch = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -116,9 +122,10 @@ export function EventsExplorer() {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground transition-colors group-focus-within:text-primary" />
               <input
-                key={queryKey}
+                key={submittedSearch}
+                ref={searchInput}
                 name="q"
-                defaultValue={searchParams.get("q") ?? ""}
+                defaultValue={submittedSearch}
                 placeholder="Search events, keywords..."
                 className="w-full h-10 rounded-full border border-border bg-card py-2 pl-10 pr-4 text-sm font-medium focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary shadow-sm transition-all"
               />
