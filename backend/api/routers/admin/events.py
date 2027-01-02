@@ -43,7 +43,7 @@ async def update_event(
 ):
     """Full update of event details from admin dashboard."""
     try:
-        ev = await admin_service.update_event(db, event_id, payload.model_dump(exclude_none=True))
+        ev = await admin_service.update_event(db, event_id, payload.model_dump(exclude_unset=True))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     if ev is None:

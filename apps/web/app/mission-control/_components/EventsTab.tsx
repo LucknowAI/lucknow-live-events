@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { adminService, type AdminEvent, type EventUpdate } from "@/lib/admin-api";
 import { Loader2, Search, Trash2, Star, ExternalLink, Pencil, X, Clock } from "lucide-react";
 
@@ -54,19 +54,29 @@ function EditModal({ event, onClose, onSaved }: {
   // Separate IST string state for the two datetime-local inputs
   const [startIST, setStartIST] = useState(toISTInput(event.start_at));
   const [endIST, setEndIST] = useState(toISTInput(event.end_at));
+  const endInputRef = useRef<HTMLInputElement>(null);
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
   async function save() {
+    // A partially filled datetime-local input also reports an empty value.
+    if (endInputRef.current?.validity.badInput) {
+      setError("Finish the end date and time, or clear it.");
+      return;
+    }
+
     setSaving(true);
     setError("");
     try {
       const payload: EventUpdate = {
         ...form,
         ...(startIST ? { start_at: fromISTInput(startIST) } : {}),
-        ...(endIST   ? { end_at:   fromISTInput(endIST)   } : {}),
       };
+      // An omitted end keeps the stored value. Only an explicit null clears it.
+      if (endIST !== toISTInput(event.end_at)) {
+        payload.end_at = fromISTInput(endIST) ?? null;
+      }
       const updated = await adminService.updateEvent(event.id, payload);
       onSaved(updated as unknown as AdminEvent);
       onClose();
@@ -104,6 +114,7 @@ function EditModal({ event, onClose, onSaved }: {
             <div>
               <label className="text-xs font-semibold text-muted-foreground">End <span className="font-normal">(optional)</span></label>
               <input
+                ref={endInputRef}
                 type="datetime-local"
                 className="mt-1 w-full rounded-lg border border-border bg-input px-3 py-2 text-sm focus:border-primary focus:outline-none"
                 value={endIST}
@@ -149,7 +160,7 @@ function EditModal({ event, onClose, onSaved }: {
           ))}
         </div>
 
-        {error && <p className="text-xs text-destructive">{error}</p>}
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
         <div className="flex gap-3 pt-2">
           <button onClick={onClose} className="flex-1 rounded-lg border border-border py-2 text-sm font-semibold">Cancel</button>
           <button onClick={save} disabled={saving} className="flex-1 rounded-lg bg-primary text-primary-foreground py-2 text-sm font-bold disabled:opacity-50">
