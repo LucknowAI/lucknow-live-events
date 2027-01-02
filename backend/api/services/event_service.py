@@ -1,12 +1,23 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.models.event import Event
 from api.schemas.event import EventStatus
+
+_IST = ZoneInfo("Asia/Kolkata")
+
+
+def _ist_day_start_utc(value: date) -> datetime:
+    return datetime.combine(value, time.min, tzinfo=_IST).astimezone(timezone.utc)
+
+
+def _ist_day_end_utc(value: date) -> datetime:
+    return datetime.combine(value, time.max, tzinfo=_IST).astimezone(timezone.utc)
 
 
 def _utc_now() -> datetime:
@@ -59,13 +70,9 @@ async def list_events(
         )
 
     if start_date is not None:
-        stmt = stmt.where(
-            Event.start_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
-        )
+        stmt = stmt.where(Event.start_at >= _ist_day_start_utc(start_date))
     if end_date is not None:
-        stmt = stmt.where(
-            Event.start_at <= datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc)
-        )
+        stmt = stmt.where(Event.start_at <= _ist_day_end_utc(end_date))
     if mode:
         stmt = stmt.where(Event.mode == mode)
     if event_type:
@@ -133,13 +140,9 @@ async def list_calendar_events(
         & (Event.start_at >= now)
     )
     if start_date is not None:
-        stmt = stmt.where(
-            Event.start_at >= datetime.combine(start_date, datetime.min.time(), tzinfo=timezone.utc)
-        )
+        stmt = stmt.where(Event.start_at >= _ist_day_start_utc(start_date))
     if end_date is not None:
-        stmt = stmt.where(
-            Event.start_at <= datetime.combine(end_date, datetime.max.time(), tzinfo=timezone.utc)
-        )
+        stmt = stmt.where(Event.start_at <= _ist_day_end_utc(end_date))
     stmt = stmt.order_by(Event.start_at.asc())
     return (await db.execute(stmt)).scalars().all()
 
